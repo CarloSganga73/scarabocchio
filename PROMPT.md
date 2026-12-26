@@ -1,0 +1,1 @@
+Leggi CLAUDE.md. Fai girare le prove in tests/. Poi aiutami a fare il primo push su GitHub e ad attivare GitHub Pages sulla cartella docs/. Quando il sito è online e ho provato il buzzer sui telefoni, proponimi un piano per dividere app.js in moduli e per i telefoni dei disegnatori, e aspetta il mio ok.

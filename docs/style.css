@@ -1,0 +1,61 @@
+@font-face{font-family:Lilita;font-weight:400;src:url(fonts/lilita-400.woff2) format("woff2")}
+@font-face{font-family:Fredoka;font-weight:400;src:url(fonts/fredoka-400.woff2) format("woff2")}
+@font-face{font-family:Fredoka;font-weight:700;src:url(fonts/fredoka-700.woff2) format("woff2")}
+/* notte di giochi: tavolo blu inchiostro, tessere lucide come caramelle, fogli di carta */
+:root{color-scheme:dark;--bg:#17123a;--ink:#fff;--mut:#c4bcf0;--paper:#fffaf0;--pink:#ff4f9a;--sun:#ffd23f;
+--P:#ffd23f;--O:#38c6ff;--A:#ff7a59;--D:#b58cff;--T:#4fe08a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:400 16px/1.4 Fredoka,system-ui,sans-serif;background:radial-gradient(circle at 15% 0,#5a2a8c 0,transparent 55%),radial-gradient(circle at 100% 40%,#0f5f8f 0,transparent 50%),radial-gradient(circle at 20% 100%,#8c2460 0,transparent 45%),var(--bg);background-attachment:fixed}
+main{position:relative;max-width:460px;margin:auto;padding:14px 16px 28px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;text-align:center;font:400 clamp(2.4rem,12vw,3.2rem)/1 Lilita,system-ui;color:var(--sun);text-shadow:0 3px 0 #c2410c,0 6px 0 #7c2d12,0 12px 18px #0008;transform:rotate(-2deg)}
+#scrawl{display:block;margin:2px auto -4px;width:220px;height:22px;fill:none;stroke:var(--pink);stroke-width:5;stroke-linecap:round}
+#scrawl path{stroke-dasharray:600;animation:draw 1.6s ease-out}
+@keyframes draw{from{stroke-dashoffset:600}}
+p{margin:0}
+#wrap{padding:10px;border-radius:24px;background:#ffffff14;border:1px solid #ffffff30;box-shadow:0 18px 40px #0007}
+#board{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.sq{aspect-ratio:1;border-radius:14px;color:#1d1446;display:flex;flex-direction:column;align-items:center;justify-content:center;background-image:linear-gradient(#fff9,#fff0 45%,#0002);box-shadow:0 4px 0 #0006;font:400 .8rem Lilita,system-ui}
+.sq svg{width:52%;height:52%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.sq.now{outline:3px solid #fff;animation:glow 1.2s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 18px 6px #fff9}}
+.pawn{position:absolute;left:0;top:0;width:24px;height:30px;border-radius:12px 12px 8px 8px;border:2px solid #fff;display:grid;place-items:center;font:400 .85rem Lilita,system-ui;box-shadow:0 5px 8px #0009;transition:transform .26s cubic-bezier(.3,1.8,.6,1);pointer-events:none;z-index:2}
+.card{position:relative;background:var(--paper);color:#241a52;border-radius:24px;padding:18px 16px;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 8px 0 #0004,0 20px 40px #0006;animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:translateY(16px) scale(.96)}}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+button{font:700 1.05rem Fredoka,system-ui;min-height:54px;border:0;border-radius:16px;background:linear-gradient(#ff6fae,#f0327f);color:#fff;padding:8px 14px;box-shadow:0 5px 0 #a3134f;text-shadow:0 1px 2px #0005;transition:transform .08s,box-shadow .08s}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #a3134f}
+button.alt{background:#ece7ff;color:#38297d;box-shadow:0 5px 0 #b4a8ea;text-shadow:none}
+button:disabled{opacity:.6}
+button:focus-visible,input:focus-visible{outline:3px solid #38c6ff;outline-offset:3px}
+input{font:700 1rem Fredoka,system-ui;width:100%;padding:12px 14px;border-radius:14px;border:3px solid #ddd5ff;background:#fff;color:#241a52}
+.tag{align-self:center;border-radius:99px;padding:6px 18px;color:#1d1446;font-weight:700;box-shadow:0 3px 0 #0003}
+.big{font:400 3.6rem/1.1 Lilita,system-ui}
+.word{font:400 2.2rem/1.15 Lilita,system-ui;min-height:3rem;padding:10px;border:3px dashed #b4a8ea;border-radius:16px;overflow-wrap:anywhere}
+#hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-height:74px;background:linear-gradient(#5b8cff,#3b5bdb);box-shadow:0 5px 0 #27399a}
+.mut{color:#6b5fa8;font-size:.92rem}
+#reset{background:transparent;color:var(--mut);box-shadow:none;border:2px solid #ffffff40}
+.ring{position:relative;width:200px;height:200px;margin:auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:16}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:400 4.6rem Lilita,system-ui;font-variant-numeric:tabular-nums}
+.ring.hurry b{color:#e11d48;animation:beat .5s infinite alternate}
+@keyframes beat{to{transform:scale(1.18)}}
+.scene{width:96px;height:96px;margin:14px auto;perspective:500px}
+.cube{width:96px;height:96px;position:relative;transform-style:preserve-3d;transform:rotateX(-20deg) rotateY(25deg);transition:transform 1.3s cubic-bezier(.2,.8,.25,1)}
+.face{position:absolute;inset:0;border-radius:16px;background:linear-gradient(135deg,#fff,#ddd5ff);border:2px solid #b4a8ea;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12px}
+.face i{width:16px;height:16px;border-radius:50%;background:#241a52;place-self:center}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.seg{background:#ece7ff;border-radius:18px;padding:6px}
+.score{border-radius:14px;color:#fff;padding:6px;min-width:0;opacity:.6}.score.on{opacity:1;box-shadow:0 0 0 3px #241a52}
+.score small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.score b{font:400 1.8rem Lilita,system-ui}
+.ring.small{width:96px;height:96px}.ring.small b{font-size:2.2rem}
+.tcard{border-radius:18px;overflow:hidden;border:3px solid #241a52;background:#fff}
+.tcard h2{margin:0;padding:10px;background:#241a52;color:#ffd23f;font:400 2rem Lilita,system-ui}
+.tcard ul{list-style:none;margin:0;padding:8px;font-weight:700;font-size:1.2rem;color:#c81e5b}
+#ok{background:linear-gradient(#2fcf6f,#17a34a);box-shadow:0 5px 0 #0f6b31}
+button.buzz{min-height:78px;font:400 1.9rem Lilita,system-ui;background:linear-gradient(#ef4444,#c81e1e);box-shadow:0 5px 0 #7f1212}
+.game{display:flex;align-items:center;gap:14px;text-align:left;color:#1d1446;text-shadow:none;box-shadow:0 5px 0 #0003}
+.game i{font-size:2rem;font-style:normal}.game b{display:block;font:400 1.35rem Lilita,system-ui}.game small{font-weight:400;font-size:.88rem}
+.big.small{font-size:2rem}.bomb{font-size:5rem;line-height:1.2;transition:transform .12s}.bomb.p{transform:scale(1.25)}
+.qr{background:#fff;width:190px;margin:auto}.qr svg{width:100%;height:auto;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

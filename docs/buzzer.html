@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buzzer</title>
+<meta name="claude:search" content="Buzzer a tutto schermo per i giochi di parole vietate. Un grande pulsante rosso che suona, vibra e lampeggia quando lo tocchi.">
+<style>
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;background:#17123a;color:#fff;font:700 1.1rem system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body.on{background:#e11d48}
+#card{background:#fffaf0;color:#241a52;border-radius:18px;padding:10px 24px;min-width:70vw}#card h2{margin:0;font-size:1.8rem}#card p{margin:4px;color:#c81e5b}
+button{width:min(68vw,42vh);aspect-ratio:1;border-radius:50%;border:12px solid #fff3;background:radial-gradient(circle at 35% 30%,#ff7b7b,#e11d2e 55%,#8f0d18);color:#fff;font:900 min(13vw,4rem) system-ui;box-shadow:0 18px 0 #5c0710,0 30px 50px #000a;text-shadow:0 3px 6px #0008}
+button:active{transform:translateY(14px);box-shadow:0 4px 0 #5c0710}
+button:focus-visible{outline:5px solid #ffd23f}
+</style></head><body>
+<div id="st" role="status"></div>
+<div id="card" hidden></div>
+<button id="b">BUZZ!</button>
+<script src="mqtt.min.js"></script>
+<script>
+const BROKER=window.BROKER||"wss://broker.emqx.io:8084/mqtt";
+const room=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,""),topic=k=>"scarabocchio-gioco/"+room+"/"+k;
+const $=i=>document.getElementById(i);let ac,t,cur=null,lastHit=0,mq=null;
+if(room&&window.mqtt){$("st").textContent="Collegamento…";mq=mqtt.connect(BROKER,{reconnectPeriod:2000});
+ mq.on("connect",()=>{mq.subscribe(topic("state"));mq.publish(topic("hello"),"1");$("st").textContent="Collegato. In attesa…"});
+ mq.on("offline",()=>$("st").textContent="Connessione persa, riprovo…");
+ mq.on("message",(_,m)=>{let d;try{d=JSON.parse(m)}catch(e){return}
+  cur=d.on&&d.end>Date.now()-5000?d:null;const c=$("card");c.textContent="";c.hidden=!cur;
+  $("st").textContent=cur?"Sta descrivendo "+d.team:d.team?"Tocca a "+d.team+". In attesa del via…":"In attesa del turno…";
+  if(cur)d.c.forEach((w,i)=>{const e=document.createElement(i?"p":"h2");e.textContent=w;c.append(e)})})}
+else $("st").textContent="Non collegato: fa solo il suono.";
+addEventListener("hashchange",()=>location.reload());
+function buzz(){if(Date.now()-lastHit<800)return;lastHit=Date.now();if(cur&&mq?.connected)mq.publish(topic("buzz"),JSON.stringify({id:cur.id}));try{ac??=new AudioContext();ac.resume();const g=ac.createGain();g.gain.value=.5;g.connect(ac.destination);
+ for(const hz of[220,233]){const o=ac.createOscillator();o.type="square";o.frequency.value=hz;o.connect(g);o.start();o.stop(ac.currentTime+.7)}}catch(e){}
+ navigator.vibrate?.([200,60,300]);document.body.className="on";clearTimeout(t);t=setTimeout(()=>document.body.className="",700)}
+const b=$("b");
+b.onpointerdown=buzz;
+b.onclick=e=>{if(!e.detail)buzz()}; // tastiera
+</script></body></html>
