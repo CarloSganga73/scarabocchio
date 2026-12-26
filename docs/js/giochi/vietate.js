@@ -3,7 +3,7 @@ import {S,save,render} from "../stato.js";
 import {CARDS} from "../dati.js";
 import {COL,btn,confetti,el,esc,lock,name,ring} from "../ui.js";
 import {buzz,melodia,swoosh,vittoria} from "../suoni.js";
-import {registra,telefono} from "../telefoni.js";
+import {registra,telefono,telefoniDi} from "../telefoni.js";
 function card(){let free=CARDS.map((c,i)=>i).filter(i=>!S.used.includes(i));if(!free.length){S.used=[];free=CARDS.map((c,i)=>i)}
  S.card=free[Math.random()*free.length|0];S.used.push(S.card)}
 const resta=()=>Math.max(0,S.end-Date.now());
@@ -36,7 +36,9 @@ export function taboo(p){
    btn("Via! "+S.secs+" s",via));
  }else if(S.phase==="tplay"){
   ring(p,()=>{S.phase="tend";save();render()}).classList.add("small");
-  if(chi&&!S.mostra)p.append(el(`<p>La carta è sul telefono di <b>${esc(chi.nome)}</b></p>`),btn("Mostra la carta qui",()=>{S.mostra=true;save();render()},"alt"));
+  // se gli avversari non hanno altri telefoni controllano da qui: la carta si vede subito
+  const controllanoAltrove=S.teams.some((_,i)=>i!==S.turn&&telefoniDi(i).length);
+  if(chi&&controllanoAltrove&&!S.mostra)p.append(el(`<p>La carta è sul telefono di <b>${esc(chi.nome)}</b></p>`),btn("Mostra la carta qui",()=>{S.mostra=true;save();render()},"alt"));
   else p.append(carta(CARDS[S.card]));
   const ok=btn("Indovinata +1",giusta);ok.id="ok";const r=el("");r.className="row";
   const bz=btn("",errore,"buzz");let conta=false;

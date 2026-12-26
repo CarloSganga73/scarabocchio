@@ -207,12 +207,31 @@ async def disegnatori(t,z,y,x):
     await t.p.wait_for_timeout(200)
     for k in (z,y,x):assert await k.p.locator(".word").count()==0
 
+async def un_telefono_per_squadra(t,z):
+    """Due telefoni in tutto: il principale gioca per la squadra che non ne ha altri, come tutti."""
+    stanza=await apri_stanza(t,"Disegno");await entra(z,stanza,"Zoe","Squadra 2");await t.tocca("Inizia")
+    await z.p.get_by_role("button",name="Disegno io").wait_for();assert await t.p.locator("#hold").count()==0
+    await t.js('(S.word="elicottero")');await t.tocca("Disegno io");await vede(t,"da questo telefono");assert await t.js("S.phase")=="word"
+    await t.tocca("Annulla");await z.tocca("Disegno io");await vede(t,"Zoe");assert await t.js("S.phase")=="word"
+    # pronti tutti e due: la parola compare su entrambi, poi il timer parte da solo
+    await t.tocca("Disegno io");await t.fase("leggi");await z.p.locator(".word").wait_for()
+    assert await t.testo(".word")=="elicottero"==await z.testo(".word")
+    await t.fase("draw");await z.p.locator("#hold").wait_for();assert await t.tieni()=="elicottero"==await z.tieni()
+    # Indovinato vale da tutti e due i telefoni
+    await z.tocca("Indovinato!");await t.fase("judge");await t.tocca("Non vale");await t.fase("draw")
+    await t.tocca("Indovinato!");await t.fase("judge");assert await t.js("S.proposta")==0;await t.tocca("Confermo");await t.fase("roll")
+    # parole vietate: se descrive l'altra squadra, il principale fa da avversario e vede la carta con il BUZZ
+    await t.menu();await t.tocca("Parole vietate");await t.tocca("Inizia");await t.tocca("Via!");await z.p.locator("#b").wait_for()
+    await t.scade();await t.fase("tend");await t.tocca("Avanti");await z.tocca("Descrivo io");await z.tocca("Via!")
+    await z.p.locator(".tcard").wait_for();await t.p.locator(".tcard").wait_for(timeout=2000);await t.tocca("BUZZ")
+    assert await t.js("S.teams[1].score")==-1
+
 async def senza_telefoni(t,z):
-    """Se una squadra non ha telefoni, o qualcuno manca, si gioca come sempre."""
+    """Si può sempre giocare dal solo telefono principale, anche se un telefono cade a metà turno."""
     stanza=await apri_stanza(t,"Mimo");await entra(z,stanza,"Zoe","Squadra 1");await t.tocca("Inizia")
-    await vede(z,"si gioca dal telefono principale");assert await t.tieni()==await t.js("S.word")
+    await t.tocca("Continua senza telefoni");await vede(z,"si gioca dal telefono principale");assert await t.tieni()==await t.js("S.word")
     # turno di una sola squadra: basta il suo telefono
-    await t.js('(S.teams[0].pos=1,save())');await t.p.reload();await z.p.get_by_role("button",name="Mimo io").wait_for()
+    await t.js('(S.senza=false,S.teams[0].pos=1,save())');await t.p.reload();await z.p.get_by_role("button",name="Mimo io").wait_for()
     await t.tocca("Continua senza telefoni");assert await t.tieni()==await t.js("S.word");await vede(z,"si gioca dal telefono principale")
     await t.js('(S.senza=false,save())');await t.p.reload();await z.tocca("Mimo io");await t.fase("draw",12000)
     # telefono caduto a metà turno: la parola si rilegge dal principale
@@ -230,7 +249,7 @@ async def tv(t,v,z):
     # con l'audio sulla TV il telefono principale tace
     muto="async()=>{let n=0;const o=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){n++;return o.call(this)};(await import('/js/suoni.js')).gong();AudioContext.prototype.createOscillator=o;return n}"
     assert await t.p.evaluate(muto)>0;await v.p.locator("#audio").click();await t.p.wait_for_timeout(300);assert await t.p.evaluate(muto)==0
-    await t.tocca("Via!");await v.p.locator(".tempo").wait_for();assert int(await v.testo(".tempo")) in (59,60)
+    await t.tocca("Continua senza telefoni");await t.tocca("Via!");await v.p.locator(".tempo").wait_for();assert int(await v.testo(".tempo")) in (59,60)
     segreta=await t.js("S.word");await t.p.wait_for_timeout(300);assert ricevuti and f'"{segreta}"' not in "".join(ricevuti)
     await t.tocca("Indovinata!");await v.p.locator("#lato .word").wait_for();assert await v.testo("#lato .word")==segreta
     await t.tocca("Squadra 1");await tv_vede("tira il dado");await t.tocca("Tira il dado");await v.p.locator("#scena .cube").wait_for()
@@ -293,7 +312,7 @@ async def modulo_perso(t):
     assert t.errori and all("suoni.js" in e for e in t.errori),t.errori
     t.errori.clear()
 
-PROVE={f.__name__:f for f in (disegno,mimo,intruso,bomba,vietate,squadre,buzzer,pausa_buzz,contesta,disegnatori,senza_telefoni,tv,tv_qr,sintassi_tv,buzzer_da_solo,senza_rete,modulo_perso)}
+PROVE={f.__name__:f for f in (disegno,mimo,intruso,bomba,vietate,squadre,buzzer,pausa_buzz,contesta,disegnatori,un_telefono_per_squadra,senza_telefoni,tv,tv_qr,sintassi_tv,buzzer_da_solo,senza_rete,modulo_perso)}
 
 async def main(nomi):
     async with async_playwright() as p:

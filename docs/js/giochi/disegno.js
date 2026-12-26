@@ -16,15 +16,19 @@ export const board=()=>tabellone($("board"),S?S.teams.map(t=>t.pos):[],S?S.turn:
 const inGara=()=>cat()==="T"?S.teams.map((_,i)=>i):[S.turn];
 // il telefono che si è fatto avanti per la squadra i, se è ancora collegato
 const artista=i=>{const t=telefono(S.pronti?.[i]);return t&&t.sq===i?t:null};
-const conTelefoni=()=>!S.senza&&inGara().every(i=>telefoniDi(i).length);
+// il telefono principale gioca per le squadre che non ne hanno altri ("qui")
+const senzaSuo=i=>!telefoniDi(i).length;
+const daQui=i=>S.pronti?.[i]==="qui";
+const pronta=i=>!!artista(i)||daQui(i)&&senzaSuo(i);
+const conTelefoni=()=>!S.senza&&inGara().some(i=>!senzaSuo(i));
 const passa=(fase,ms)=>{S.phase=fase;S.end=Date.now()+ms;save();render()};
 function pronto(t){if(S.phase!=="word"||!conTelefoni()||!inGara().includes(t.sq))return;
  const a=artista(t.sq);if(a&&a.id!==t.id)return;
- S.pronti={...S.pronti,[t.sq]:a?null:t.id};
- if(inGara().every(artista)){lock();passa("conto",3000)}else{save();render()}}
+ segnaPronto(t.sq,a?null:t.id)}
+function segnaPronto(i,chi){S.pronti={...S.pronti,[i]:chi};if(inGara().every(pronta)){lock();passa("conto",3000)}else{save();render()}}
 // il primo che lo dice ferma il tempo; il telefono principale conferma o fa ripartire
-function indovinato(t){const resta=S.end-Date.now();if(S.phase!=="draw"||resta<=0||artista(t.sq)?.id!==t.id||!inGara().includes(t.sq))return;
- S.resta=resta;S.proposta=t.sq;S.early=true;S.phase="judge";save();render()}
+function indovinato(i){const resta=S.end-Date.now();if(S.phase!=="draw"||resta<=0||!inGara().includes(i))return;
+ S.resta=resta;S.proposta=i;S.early=true;S.phase="judge";save();render()}
 async function tira(){if(S.phase!=="roll"||occupato)return;setOccupato(true);$("reset").disabled=true;document.querySelectorAll("#panel button").forEach(b=>b.disabled=true);
  const v=1+(Math.random()*6|0),i=S.turn,t=S.teams[i],da=t.pos;
  // posizione salvata subito: se chiudi durante l'animazione non si perde
@@ -32,7 +36,7 @@ async function tira(){if(S.phase!=="roll"||occupato)return;setOccupato(true);$("
  await tiro(document.querySelector("#panel .scene"),i,da,t.pos,v,{dado,salto});
  setOccupato(false);$("reset").disabled=false;render()}
 // conto alla rovescia in grande, poi la fase dopo
-function conta(p,testo,poi){const n=el("");n.className="big";n.setAttribute("role","timer");p.append(el(`<p>${testo}</p>`),n);let ultimo;
+function conta(p,testo,poi,sotto){const n=el("");n.className="big";n.setAttribute("role","timer");p.append(el(`<p>${testo}</p>`),...(sotto?[sotto]:[]),n);let ultimo;
  const t=()=>{const s=Math.max(0,Math.ceil((S.end-Date.now())/1000));if(s!==ultimo&&s){tock();n.textContent=s}ultimo=s;if(!s){stopTimer();poi()}};startTimer(t,100);t()}
 export function disegno(p){const M=mimo();
  const c=cat(),tag=`<span class="tag" style="background:var(--${c})">${CAT[c]}</span>`;
@@ -40,8 +44,10 @@ export function disegno(p){const M=mimo();
   p.append(el(`<p>Turno di ${name(S.turn)}</p>`),el(tag));
   if(c==="T")p.append(el(`<p class="mut">Un ${M?"mimo":"disegnatore"} per squadra, stessa parola. Categoria: ${CAT[S.sub]}.</p>`));
   if(conTelefoni()){
-   p.append(el(`<p>Chi ${M?"mima":"disegna"} tocca «${M?"Mimo":"Disegno"} io» sul suo telefono.</p>`),
-    el(`<ul class="chi">${inGara().map(i=>`<li>${name(i)} ${artista(i)?"✅ "+esc(artista(i).nome):"in attesa…"}</li>`).join("")}</ul>`),
+   const io=M?"Mimo io":"Disegno io",mie=inGara().filter(senzaSuo);
+   p.append(el(`<p>Chi ${M?"mima":"disegna"} tocca «${io}» sul telefono della sua squadra.</p>`),
+    el(`<ul class="chi">${inGara().map(i=>`<li>${name(i)} ${artista(i)?"✅ "+esc(artista(i).nome):pronta(i)?"✅ da questo telefono":"in attesa…"}</li>`).join("")}</ul>`),
+    ...mie.map(i=>btn((daQui(i)?"Annulla":io)+(mie.length>1?" ("+S.teams[i].name+")":""),()=>segnaPronto(i,daQui(i)?null:"qui"),daQui(i)?"alt":"")),
     btn("Continua senza telefoni",()=>{S.senza=true;save();render()},"alt"));return}
   p.append(el(`<p class="mut">Passa il telefono a chi ${M?"mima":"disegna"}. Tieni premuto per vedere la parola.</p>`));
   const r=el("");r.className="row";
@@ -49,13 +55,18 @@ export function disegno(p){const M=mimo();
    btn("Via! "+S.secs+" s",()=>{S.pronti={};lock();passa("draw",S.secs*1000)}));
   p.append(...tieni("Tieni premuto per vedere",()=>S.word),r);
  }else if(S.phase==="conto"){conta(p,"Pronti? La parola sta per comparire sui telefoni.",()=>passa("leggi",5000));
- }else if(S.phase==="leggi"){conta(p,`Chi ${M?"mima":"disegna"} legge la parola…`,()=>passa("draw",S.secs*1000));
+ }else if(S.phase==="leggi"){const w=inGara().some(daQui)?el(""):null;if(w){w.className="word";w.textContent=S.word}
+  conta(p,w?`Solo per chi ${M?"mima":"disegna"} da qui: la parola è`:`Chi ${M?"mima":"disegna"} legge la parola…`,()=>passa("draw",S.secs*1000),w);
  }else if(S.phase==="draw"){
   p.append(el(`<p>Sta ${M?"mimando":"disegnando"} ${c==="T"?"<strong>una persona per squadra</strong>":name(S.turn)}</p>`),el(tag));
   ring(p,()=>{S.phase="judge";save();render()});
   // telefono caduto a metà turno: la parola si può rileggere da qui
-  if(Object.keys(S.pronti||{}).length&&!inGara().every(artista))p.append(el(`<p class="mut">Un telefono si è scollegato: la parola si può rileggere qui.</p>`),...tieni("Tieni premuto per vedere",()=>S.word));
-  p.append(btn("Indovinata!",()=>{S.phase="judge";S.early=true;save();render()}));
+  const mie=inGara().filter(daQui);
+  if(Object.values(S.pronti||{}).some(Boolean)&&!inGara().every(i=>daQui(i)||artista(i)))p.append(el(`<p class="mut">Un telefono si è scollegato: la parola si può rileggere qui.</p>`),...tieni("Tieni premuto per vedere",()=>S.word));
+  else if(mie.length)p.append(...tieni("Tieni premuto per rivederla",()=>S.word));
+  // chi gioca da qui dice "Indovinato" come gli altri
+  if(mie.length)p.append(...mie.map(i=>btn("Indovinato!"+(mie.length>1?" ("+S.teams[i].name+")":""),()=>indovinato(i))));
+  else p.append(btn("Indovinata!",()=>{S.phase="judge";S.early=true;save();render()}));
  }else if(S.phase==="judge"&&S.proposta!=null){
   p.append(el(`<p class="big small">✋ Tempo fermo</p><p>${name(S.proposta)} dice di aver indovinato.</p>`),btn("Confermo: indovinata",()=>won(S.proposta)),
    btn("Non vale: il tempo riparte",()=>{S.proposta=null;S.early=false;passa("draw",S.resta)},"alt"));
@@ -91,4 +102,4 @@ function vista(t){const mio=inGara().includes(t.sq),a=artista(t.sq),io=a?.id===t
 function pubblico(){const finita=S.phase==="judge"&&S.proposta==null;
  return{fase:occupato?"tiro":S.phase,turno:S.turn,posizioni:S.teams.map(t=>t.pos),cat:cat(),tutti:cat()==="T",sub:S.sub,secs:S.secs,left:["conto","leggi","draw"].includes(S.phase)?resta():0,
   parola:finita?S.word:["word","roll","end"].includes(S.phase)?S.detta||"":"",proposta:S.proposta,tiro:S.tiro}}
-registra("DM",{vista,pubblico,azione(t,d){if(d.tipo==="pronto")pronto(t);else if(d.tipo==="indovinato")indovinato(t);else if(d.tipo==="dado"&&t.sq===S.turn)tira()}});
+registra("DM",{vista,pubblico,azione(t,d){if(d.tipo==="pronto")pronto(t);else if(d.tipo==="indovinato"){if(artista(t.sq)?.id===t.id)indovinato(t.sq)}else if(d.tipo==="dado"&&t.sq===S.turn)tira()}});

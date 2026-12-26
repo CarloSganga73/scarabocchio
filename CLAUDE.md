@@ -53,8 +53,9 @@ La TV aspetta nella stanza `TV<CODICE>` (4 caratteri, mostrati a schermo): il pr
 
 Regole di gioco legate ai telefoni:
 - BUZZ: dopo un BUZZ gli altri non valgono per 3 s, dopo Indovinata o Passa per 1 s
+- Parole vietate: se descrive un altro telefono, il principale nasconde la carta; la mostra se gli avversari non hanno altri telefoni
 - Contesta: ferma il tempo, copre la carta in gioco; ogni punto si contesta una volta, decide il principale
-- Disegno e Mimo: quando ogni squadra in gara ha un "Disegno io", 3 s di conto, 5 s di parola, poi il timer. "Indovinato!" ferma il tempo e il principale conferma. Se una squadra non ha telefoni si gioca dal principale
+- Disegno e Mimo: quando ogni squadra in gara ha un "Disegno io", 3 s di conto, 5 s di parola, poi il timer. "Indovinato!" ferma il tempo e il principale conferma. Il principale fa da telefono alle squadre che non ne hanno altri; se nessuna in gara ne ha, si gioca come con un telefono solo
 
 ## Limiti noti
 - Il broker è pubblico: chi conosce il codice stanza può leggere anche i messaggi privati mentre si gioca.
