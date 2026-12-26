@@ -1,3 +1,7 @@
-const C="scarabocchio-v10",F=["./","index.html","manifest.json","icon-192.png","icon-512.png","buzzer.html","mqtt.min.js","qr.js","style.css","app.js","fonts/lilita-400.woff2","fonts/fredoka-400.woff2","fonts/fredoka-700.woff2"];
-self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F))));
-self.addEventListener("fetch",e=>e.respondWith(fetch(e.request).catch(()=>caches.match(e.request,{ignoreSearch:true}))));
+const C="scarabocchio-v11",F=["./","index.html","manifest.json","icon-192.png","icon-512.png","buzzer.html","mqtt.min.js","qr.js","style.css","fonts/lilita-400.woff2","fonts/fredoka-400.woff2","fonts/fredoka-700.woff2",
+"js/main.js","js/stato.js","js/ui.js","js/suoni.js","js/rete.js","js/dati.js","js/giochi/squadre.js","js/giochi/disegno.js","js/giochi/vietate.js","js/giochi/intruso.js","js/giochi/bomba.js"];
+self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:"reload"}))))));
+// via le cache vecchie: senza rete si deve aprire l'ultima versione vista
+self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("scarabocchio-")&&x!==C).map(x=>caches.delete(x))))));
+// "no-cache" chiede sempre conferma al server: i moduli devono essere tutti della stessa versione
+self.addEventListener("fetch",e=>e.respondWith(fetch(e.request,{cache:"no-cache"}).catch(()=>caches.match(e.request,{ignoreSearch:true}))));

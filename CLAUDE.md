@@ -9,11 +9,16 @@ Sito statico (HTML, CSS, JS senza build), pubblicato con GitHub Pages dalla cart
 - Il repository è pubblico: niente dati personali o segreti.
 - A ogni modifica dei file in `docs/` alzare la versione della cache in `docs/sw.js` e aggiornare l'elenco dei file.
 - Il gioco a telefono singolo deve continuare a funzionare anche se il collegamento tra telefoni non va.
-- Prima di un push: `python3 tests/test_giochi.py`.
+- Prima di un push: `python3 tests/test_giochi.py` (con i nomi delle prove per eseguirne solo alcune).
+- I documenti di progetto stanno in `progetto/`, non in `docs/`: tutto ciò che è in `docs/` va online.
 
 ## File
-- `docs/index.html`, `style.css`, `app.js`: il gioco (per ora tutto il JS è in `app.js`)
-- `docs/buzzer.html`: telefono dell'avversario nelle Parole vietate
+- `docs/index.html`, `style.css`: la pagina del telefono principale
+- `docs/js/`: moduli JavaScript nativi, senza build
+  - `main.js` avvio e scelta della schermata; `stato.js` partita in corso (`S`, si sostituisce con `setS`) e `render()`
+  - `ui.js` pulsanti, timer, coriandoli; `suoni.js`; `rete.js` collegamento MQTT; `dati.js` parole, carte, luoghi, sillabe
+  - `giochi/`: `squadre.js` (preparazione), `disegno.js` (anche Mimo), `vietate.js`, `intruso.js`, `bomba.js`
+- `docs/buzzer.html`: telefono dell'avversario nelle Parole vietate (usa `rete.js` e `suoni.js`)
 - `docs/sw.js`, `manifest.json`: PWA (rete prima, cache se offline)
 - `docs/mqtt.min.js` (MQTT.js, MIT), `qr.js` (qrcode-generator, MIT), `fonts/` (Lilita One e Fredoka, OFL)
 
@@ -38,7 +43,7 @@ Topic `scarabocchio-gioco/<STANZA>/`:
 ## Limiti noti
 - `end` è un orario assoluto: se l'orologio di un telefono è sbagliato, il buzzer può non mostrare la carta. Meglio inviare il tempo residuo.
 - Il broker è pubblico: chi conosce il codice stanza legge le carte. Lo stato retained resta sul broker.
-- Provato solo con un broker locale e browser simulato, non con il broker pubblico né su telefoni veri.
+- Buzzer provato su telefoni veri con il broker pubblico il 26/12/2026.
 
 ## Prossimi passi
 1. Pubblicare su GitHub Pages e provare su telefoni veri, buzzer compreso.

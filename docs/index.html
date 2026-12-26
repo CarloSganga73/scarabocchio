@@ -13,4 +13,8 @@
 <button id="reset" class="alt" hidden>Torna al menu</button>
 </main>
 <script src="mqtt.min.js"></script><script src="qr.js"></script>
-<script src="app.js"></script></body></html>
+<script>
+// se un modulo non arriva la pagina resterebbe vuota
+function nonCaricato(){document.getElementById("panel").innerHTML='<p>Il gioco non si è caricato. Controlla la connessione.</p><button onclick="location.reload()">Riprova</button>'}
+</script>
+<script type="module" src="js/main.js" onerror="nonCaricato()"></script></body></html>

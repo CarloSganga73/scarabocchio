@@ -16,22 +16,22 @@ button:focus-visible{outline:5px solid #ffd23f}
 <div id="card" hidden></div>
 <button id="b">BUZZ!</button>
 <script src="mqtt.min.js"></script>
-<script>
-const BROKER=window.BROKER||"wss://broker.emqx.io:8084/mqtt";
-const room=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,""),topic=k=>"scarabocchio-gioco/"+room+"/"+k;
-const $=i=>document.getElementById(i);let ac,t,cur=null,lastHit=0,mq=null;
-if(room&&window.mqtt){$("st").textContent="Collegamento…";mq=mqtt.connect(BROKER,{reconnectPeriod:2000});
- mq.on("connect",()=>{mq.subscribe(topic("state"));mq.publish(topic("hello"),"1");$("st").textContent="Collegato. In attesa…"});
- mq.on("offline",()=>$("st").textContent="Connessione persa, riprovo…");
- mq.on("message",(_,m)=>{let d;try{d=JSON.parse(m)}catch(e){return}
-  cur=d.on&&d.end>Date.now()-5000?d:null;const c=$("card");c.textContent="";c.hidden=!cur;
-  $("st").textContent=cur?"Sta descrivendo "+d.team:d.team?"Tocca a "+d.team+". In attesa del via…":"In attesa del turno…";
-  if(cur)d.c.forEach((w,i)=>{const e=document.createElement(i?"p":"h2");e.textContent=w;c.append(e)})})}
+<script type="module" onerror="document.getElementById('st').textContent='Pagina non caricata: controlla la connessione e ricarica.'">
+import {collega} from "./js/rete.js";
+import {buzz as suona} from "./js/suoni.js";
+const room=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,"");
+const $=i=>document.getElementById(i);let t,cur=null,lastHit=0,rete=null;
+if(room&&window.mqtt){$("st").textContent="Collegamento…";
+ rete=collega(room,["state"],{
+  connesso(){rete.invia("hello",1);$("st").textContent="Collegato. In attesa…"},
+  perso(){$("st").textContent="Connessione persa, riprovo…"},
+  messaggio(_,d){cur=d.on&&d.end>Date.now()-5000?d:null;const c=$("card");c.textContent="";c.hidden=!cur;
+   $("st").textContent=cur?"Sta descrivendo "+d.team:d.team?"Tocca a "+d.team+". In attesa del via…":"In attesa del turno…";
+   if(cur)d.c.forEach((w,i)=>{const e=document.createElement(i?"p":"h2");e.textContent=w;c.append(e)})}})}
 else $("st").textContent="Non collegato: fa solo il suono.";
 addEventListener("hashchange",()=>location.reload());
-function buzz(){if(Date.now()-lastHit<800)return;lastHit=Date.now();if(cur&&mq?.connected)mq.publish(topic("buzz"),JSON.stringify({id:cur.id}));try{ac??=new AudioContext();ac.resume();const g=ac.createGain();g.gain.value=.5;g.connect(ac.destination);
- for(const hz of[220,233]){const o=ac.createOscillator();o.type="square";o.frequency.value=hz;o.connect(g);o.start();o.stop(ac.currentTime+.7)}}catch(e){}
- navigator.vibrate?.([200,60,300]);document.body.className="on";clearTimeout(t);t=setTimeout(()=>document.body.className="",700)}
+function buzz(){if(Date.now()-lastHit<800)return;lastHit=Date.now();if(cur)rete.invia("buzz",{id:cur.id});
+ suona();document.body.className="on";clearTimeout(t);t=setTimeout(()=>document.body.className="",700)}
 const b=$("b");
 b.onpointerdown=buzz;
 b.onclick=e=>{if(!e.detail)buzz()}; // tastiera
