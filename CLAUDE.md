@@ -43,12 +43,13 @@ Sintetizzati con WebAudio: metronomo (un colpo al secondo, accelera negli ultimi
 ## Collegamento tra telefoni
 MQTT via WebSocket, broker pubblico `wss://broker.emqx.io:8084/mqtt` (sostituibile con `window.BROKER`).
 Il telefono principale è l'unico che decide lo stato; se si apre il gioco in due schede comanda l'ultima.
+Il broker pubblico accetta 10 messaggi al secondo per ogni telefono e butta gli altri senza avvisare (misurato il 26/12/2026). Perciò `rete.js` ne manda al massimo 8 ogni 1,1 s, il resto aspetta in coda e di ogni vista resta solo l'ultima; `telefoni.js` manda una vista solo se cambia o se il telefono la chiede con `hello`. Le viste possono quindi arrivare fino a circa un secondo dopo. `tests/broker.js` ha lo stesso limite, e la suite fallisce se si perde anche un solo messaggio.
 Stanza di 6 caratteri, passata a `gioca.html#CODICE` con un QR. Nessun messaggio è retained: chi si collega chiede lo stato.
 
 Topic `scarabocchio-gioco/<STANZA>/`:
 - `hello` (da telefoni e TV): `{id,s,nome,sq}` oppure `{id,s,tv:true,audio,codice}`; `s` cambia a ogni apertura della pagina
 - `via` (last will): `{id,s}`; `chi` (dal principale): chiede a tutti di ripetere `hello`
-- `state` (dal principale, per la TV): versione `v`, fase, squadre o giocatori, punti, posizioni, tempi. **Mai parole, carte, indizi, ruoli o luoghi in gioco**
+- `state` (dal principale, solo se c'è una TV): versione `v`, fase, squadre o giocatori, punti, posizioni, tempi. **Mai parole, carte, indizi, ruoli o luoghi in gioco**
 - `p/<id>` (dal principale, per un telefono): la vista da mostrare, `{t:"carta"|"disegna"|"attesa"|…}`; con `persona:true` è un gioco a giocatori singoli e basta il nome per entrare
 - `azione` (dai telefoni): `{id,tipo}` con `tipo` buzz, giusta, passa, contesta, io, via, pronto, indovinato, dado; Numeri: pronto, cala `{n}`, aiuto, accetta, rifiuta; Indizio unico: indizi `{testi}`, correggi, cambia, cancella `{k}`, mostra, giusta, sbagliata, passo, avanti; L'intruso: visto, vota, rivela; nuova. Per le carte anche `carta`, ignorata se non è quella in gioco
 - I tempi (`left`, `wait`) sono durate in ms, mai orari: gli orologi dei telefoni possono essere sbagliati
@@ -69,7 +70,7 @@ Giochi a giocatori singoli (Numeri in silenzio, Indizio unico, L'intruso con i r
 
 ## Limiti noti
 - Il broker è pubblico: chi conosce il codice stanza può leggere anche i messaggi privati mentre si gioca.
-- Buzzer provato su telefoni veri con il broker pubblico il 26/12/2026. Telefoni in squadra e TV provati dal vero lo stesso giorno. Numeri in silenzio, Indizio unico, ruoli sui telefoni e istruzioni provati solo in automatico.
+- Buzzer provato su telefoni veri con il broker pubblico il 26/12/2026. Telefoni in squadra e TV provati dal vero lo stesso giorno. Numeri in silenzio, Indizio unico, ruoli sui telefoni e istruzioni provati solo in automatico, anche con il broker pubblico (6 giocatori e una TV).
 
 ## Prossimi passi
 1. Provare Numeri in silenzio, Indizio unico e L'intruso con i ruoli sui telefoni con apparecchi veri.

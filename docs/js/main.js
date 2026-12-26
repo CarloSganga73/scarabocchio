@@ -30,7 +30,7 @@ function schermata(){stopTimer();if(!["draw","tplay","play"].includes(S?.phase))
 // i telefoni si collegano mentre si preparano le squadre o tra un turno e l'altro
 const scatolaVisibile=()=>!S||!S.giocatori&&["word","tready","ready"].includes(S.phase);
 setRender(()=>{schermata();if(scatolaVisibile())$("panel").append(scatola());invia()});
-let armed=0;$("reset").onclick=e=>{const b=e.target;if(!armed){armed=1;b.textContent="Tocca ancora per chiudere la partita";setTimeout(()=>{armed=0;b.textContent="Torna al menu"},3000);return}armed=0;b.textContent="Torna al menu";setS(null);setG(null);try{localStorage.removeItem("scar")}catch(e){}render()};
+let armed=0,disarma;$("reset").onclick=e=>{const b=e.target;if(!armed){armed=1;b.textContent="Tocca ancora per chiudere la partita";disarma=setTimeout(()=>{armed=0;b.textContent="Torna al menu"},3000);return}clearTimeout(disarma);armed=0;b.textContent="Torna al menu";setS(null);setG(null);try{localStorage.removeItem("scar")}catch(e){}render()};
 $("aiuto").onclick=()=>istruzioni(S?S.mode||"D":G);$("versione").textContent="Versione "+VERSIONE;
 function start(d){try{setS(d.S||JSON.parse(localStorage.getItem("scar")))}catch(e){setS(null)}riconnetti();render();
  // QR mostrato dalla TV

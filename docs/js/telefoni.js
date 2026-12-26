@@ -23,18 +23,27 @@ const modo=()=>S?S.mode||"D":G;
 const nomi=()=>S?S.teams?S.teams.map(t=>t.name):null:prep;
 const inSquadra=t=>!t.tv&&Number.isInteger(t.sq)&&t.sq<(nomi()||[]).length;
 const tv=()=>[...collegati.values()].filter(t=>t.tv);
+// ultima vista mandata a ciascuno: si rimanda solo se cambia, o se il telefono la chiede con hello.
+// Il broker pubblico butta i messaggi oltre i 10 al secondo
+const mandate=new Map();
+function manda(k,d){const ora=Date.now(),testo=JSON.stringify({...d,left:0,wait:0}),fine=d.left?ora+d.left:0,attesa=d.wait?ora+d.wait:0,p=mandate.get(k);
+ const uguale=(a,b)=>Math.abs((a>ora?a:0)-b)<400;
+ if(p&&p.testo===testo&&uguale(p.fine,fine)&&uguale(p.attesa,attesa))return;mandate.set(k,{testo,fine,attesa});rete.aggiorna(k,d)}
 export function invia(){silenzia(tv().some(t=>t.audio));if(!rete)return;const m=modo(),g=S&&giochi[m],sq=nomi();
- rete.invia("state",{v:VERSIONE,gioco:m,fase:S?S.phase:G?"prepara":"menu",stanza:room,persone:S?.giocatori?S.giocatori.map(g=>g.nome):persone()?iscritti:null,squadre:(sq||[]).map((nome,i)=>({nome,telefoni:telefoniDi(i).map(t=>t.nome)})),...g?.pubblico()});
+ const perTutti={v:VERSIONE,gioco:m,fase:S?S.phase:G?"prepara":"menu",stanza:room,persone:S?.giocatori?S.giocatori.map(g=>g.nome):persone()?iscritti:null,squadre:(sq||[]).map((nome,i)=>({nome,telefoni:telefoniDi(i).map(t=>t.nome)})),...g?.pubblico()};
  for(const t of collegati.values()){if(t.tv)continue;
   if(persone()){const dentro=S&&S.giocatori.some(x=>x.id===t.id);
-   rete.invia("p/"+t.id,{v:VERSIONE,persona:true,gioco:m,...(dentro?g.vista(t.id):{t:"attesa",testo:S?"Partita già cominciata: entri alla prossima.":"Ci sei! In attesa che la partita cominci…"})});continue}
+   manda("p/"+t.id,{v:VERSIONE,persona:true,gioco:m,...(dentro?g.vista(t.id):{t:"attesa",testo:S?"Partita già cominciata: entri alla prossima.":"Ci sei! In attesa che la partita cominci…"})});continue}
   const ok=inSquadra(t);
-  rete.invia("p/"+t.id,{v:VERSIONE,gioco:m,squadre:sq,mia:ok?t.sq:null,...(g&&ok?g.vista(t):{t:"attesa",testo:!m?"Il telefono principale sta scegliendo il gioco…":S&&!sq?"In questo gioco si usa solo il telefono principale.":"In attesa che la partita cominci…"})})}}
+  manda("p/"+t.id,{v:VERSIONE,gioco:m,squadre:sq,mia:ok?t.sq:null,...(g&&ok?g.vista(t):{t:"attesa",testo:!m?"Il telefono principale sta scegliendo il gioco…":S&&!sq?"In questo gioco si usa solo il telefono principale.":"In attesa che la partita cominci…"})})}
+ // lo stato per tutti lo legge solo la TV
+ if(tv().length)manda("state",perTutti)}
 // ridisegna solo dove serve: altrove si perderebbero nomi già scritti o ripartirebbero le fanfare
 function aggiorna(){if(S?.giocatori||S&&!occupato&&["word","draw","tready","tplay"].includes(S.phase))render();else{if($("giocatori"))suCambio();rifai();invia()}}
 function messaggio(k,d){if(!d||typeof d.id!=="string"||!/^\w{4,20}$/.test(d.id))return;const t=collegati.get(d.id);
  if(k==="hello"){if(!t&&collegati.size>=40)return;
   collegati.set(d.id,{id:d.id,s:d.s,sq:Number.isInteger(d.sq)&&d.sq>=0?d.sq:null,tv:d.tv===true,anonimo:!String(d.nome||"").trim(),audio:d.audio===true,nome:String(d.nome||"").trim().slice(0,16)||"Telefono"});
+  mandate.delete(d.tv===true?"state":"p/"+d.id);
   if(d.tv===true&&d.codice===cercata){cercata="";nota="✅ TV collegata"}aggiorna()}
  // s distingue la connessione vecchia da quella nuova dello stesso telefono
  else if(k==="via"){if(t&&t.s===d.s){collegati.delete(d.id);aggiorna()}}
@@ -42,7 +51,7 @@ function messaggio(k,d){if(!d||typeof d.id!=="string"||!/^\w{4,20}$/.test(d.id))
 export function riconnetti(){if(room)connetti()}
 function connetti(){if(rete||!window.mqtt)return;
  if(!room){room=nuovaStanza();try{localStorage.setItem("scarRoom",room)}catch(e){}}
- rete=collega(room,["hello","via","azione"],{messaggio,connesso(){rete.dimentica("state");rete.invia("chi",1);invia();chiamaTv()}})}
+ rete=collega(room,["hello","via","azione"],{messaggio,connesso(){mandate.clear();rete.dimentica("state");rete.invia("chi",1);invia();chiamaTv()}})}
 // la TV aspetta in una stanza sua, con il codice che mostra: le si manda il codice di questa.
 // Si riprova per qualche secondo, perché il collegamento può essere appena partito
 function chiamaTv(){if(cercata&&rete)rete.inviaA("TV"+cercata,"entra",{stanza:room})}

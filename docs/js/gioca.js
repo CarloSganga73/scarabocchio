@@ -10,12 +10,15 @@ let io={id:"",nome:"",sq:null,stanza},m=null,firma="",scade=0,fermo=0,conta=fals
 try{io={...io,...JSON.parse(localStorage.getItem("scarGiocatore"))}}catch(e){}
 if(!io.id)io.id=codice(10);
 if(io.stanza!==stanza){io.stanza=stanza;io.sq=null}
-const ciao=()=>rete.invia("hello",{id:io.id,s,nome:io.nome,sq:io.nome?io.sq:null});
+// se il principale non risponde si richiede, per qualche volta: un messaggio si può perdere
+let riprova,tentativi=0;
+const ciao=()=>{rete.invia("hello",{id:io.id,s,nome:io.nome,sq:io.nome?io.sq:null});clearTimeout(riprova);if(tentativi<5)riprova=setTimeout(()=>{tentativi++;ciao()},3000)};
 const fai=(tipo,x)=>{lock();rete.invia("azione",{id:io.id,tipo,...x})};
 const stato=t=>$("st").textContent=t;
 if(stanza&&window.mqtt){stato("Collegamento…");
  rete=collega(stanza,["chi","p/"+io.id],{addio:{id:io.id,s},connesso(){stato("");ciao()},perso(){stato("Connessione persa, riprovo…")},
   messaggio(k,d){if(k==="chi")return ciao();
+   clearTimeout(riprova);tentativi=0;
    if(d.scossa>(m?.scossa??d.scossa))vibra([300,100,300]); // vita persa
    // pagina rimasta aperta da prima di un aggiornamento
    stato(d.v&&d.v!==VERSIONE?`Questo telefono ha la versione ${VERSIONE}, il principale la ${d.v}: ricarica la pagina.`:"");

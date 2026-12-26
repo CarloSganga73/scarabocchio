@@ -1,7 +1,7 @@
 """Prove dei giochi su browser simulati, con un broker MQTT locale.
 Preparazione: (cd tests && npm install); pip install playwright; playwright install chromium
 Uso: python3 tests/test_giochi.py [nome della prova ...]   (senza nomi: tutte, in parallelo)"""
-import asyncio,pathlib,re,socket,subprocess,sys,time
+import asyncio,pathlib,re,socket,subprocess,sys,time,traceback
 from playwright.async_api import async_playwright
 
 root=pathlib.Path(__file__).resolve().parent.parent
@@ -337,13 +337,13 @@ async def unico(t,z,y,x,w):
     await t.tocca("Cominciamo (4 giocatori)");await t.js("(S.turno=0,S.parola='cane pastore',save(),render())");await vede(z,"Tocca a te indovinare!")
     ricevuti.clear()
     async def scrive(k,testo):await k.p.locator(".indizio").fill(testo);await k.tocca("Invia")
-    await vede(y,"cane pastore")
+    for k in (y,x,w):await vede(k,"cane pastore")
     for brutto,motivo in (("due parole","Una parola sola"),("Càne","Non si può scrivere"),("","Scrivi un indizio")):await scrive(y,brutto);await vede(y,motivo)
     await scrive(y,"Papà");await vede(y,"Indizio inviato");await y.tocca("Correggi");await y.p.locator(".indizio").wait_for();assert await y.p.locator(".indizio").input_value()=="Papà"
     await scrive(y,"Pecóra");await scrive(x,"pecora")
     # chi sta scrivendo non viene interrotto quando arrivano gli altri
     await w.p.locator(".indizio").fill("Abb");await t.p.wait_for_timeout(400);assert await w.p.locator(".indizio").input_value()=="Abb"
-    await scrive(w,"Abbaia");await t.fase("confronta");assert await x.p.locator("button.via").count()==2
+    await scrive(w,"Abbaia");await t.fase("confronta");await x.p.locator("button.via").nth(1).wait_for();assert await x.p.locator("button.via").count()==2
     await x.tocca("Abbaia");await y.p.locator("button.via").nth(2).wait_for();await x.tocca("Abbaia");await t.p.wait_for_timeout(300)
     segreti="".join(ricevuti).lower();assert ricevuti and not [s for s in ("cane","pecora","pecóra","abbaia") if s in segreti]
     await y.tocca("Mostra a Zoe");await vede(z,"Abbaia");await t.p.wait_for_timeout(200)
@@ -387,9 +387,10 @@ async def tv_persone(t,v,z,y,x):
     for k,n in ((z,"Zoe"),(y,"Yuri"),(x,"Xena")):await partecipa(k,stanza,n)
     await tv_vede("Xena");await t.tocca("Cominciamo (3 giocatori)");await tv_vede("Concentratevi")
     for k in (z,y,x):await k.tocca("Pronto")
-    await t.fase("gioco");ricevuti.clear();await mani(t,[41],[42],[43]);await segreto("41","42","43");await z.tocca("Cala il 41");await v.p.locator(".enorme",has_text="41").wait_for();await segreto("42","43");await t.menu()
+    await t.fase("gioco");await mani(t,[41],[42],[43]);await segreto("41","42","43");await z.tocca("Cala il 41");await v.p.locator(".enorme",has_text="41").wait_for();await segreto("42","43");await t.menu()
     await t.tocca("Indizio unico");await t.tocca("Cominciamo (3 giocatori)");await tv_vede("Gli altri scrivono");await t.js("(S.turno=0,S.parola='mongolfiera',save(),render())")
     for k,a,b in ((y,"cesta","volare"),(x,"aria","Volare")):
+        await vede(k,"mongolfiera")
         await k.p.locator(".indizio").nth(0).fill(a);await k.p.locator(".indizio").nth(1).fill(b);await k.tocca("Invia")
     await tv_vede("confrontano");await segreto("mongolfiera","cesta","volare","aria","Volare");await y.tocca("Mostra a Zoe");await tv_vede("cesta");await segreto("mongolfiera","volare","Volare")
     await y.tocca("Giusta");await tv_vede("mongolfiera");await t.menu()
@@ -422,6 +423,18 @@ async def versione(t,z,v):
     await z.p.route("**/js/versione.js",lambda r:r.fulfill(content_type="text/javascript",body='export const VERSIONE="1";'));await z.p.reload()
     avviso=z.p.get_by_text(f"ha la versione 1, il principale la {n}");await avviso.wait_for()
     await t.tocca("Tutti i giochi");await avviso.wait_for();await t.tocca("Numeri in silenzio");await z.p.get_by_text("Ci sei!").wait_for();assert await avviso.count()==1
+
+async def risposta_persa(t,z):
+    """Se la risposta del principale va persa, il telefono la richiede da solo."""
+    stanza=await apri_stanza(t,"Numeri in silenzio");await z.apri();perse=[]
+    async def filtro(ws):
+        s=ws.connect_to_server()
+        def arriva(m):
+            if b"/p/" in (m if isinstance(m,bytes) else m.encode()) and not perse:perse.append(1)
+            else:ws.send(m)
+        s.on_message(arriva)
+    await z.p.route_web_socket(re.compile("8888"),filtro);await z.p.goto(URL+"gioca.html#"+stanza)
+    await z.p.locator("#nome").fill("Zoe");await z.tocca("Entra");await t.p.locator("#giocatori li",has_text="Zoe").wait_for();assert perse
 
 async def sintassi_tv(t):
     """I file che girano sulla TV evitano la sintassi che i browser di qualche anno fa non leggono."""
@@ -461,7 +474,7 @@ async def modulo_perso(t):
     t.errori.clear()
 
 PROVE={f.__name__:f for f in (disegno,mimo,intruso,bomba,vietate,squadre,buzzer,pausa_buzz,contesta,disegnatori,un_telefono_per_squadra,senza_telefoni,tv,tv_qr,sintassi_tv,buzzer_da_solo,senza_rete,modulo_perso,
- numeri,numeri_principale,unico,unico_in_tre,intruso_telefoni,tv_persone,guida,versione)}
+ numeri,numeri_principale,unico,unico_in_tre,intruso_telefoni,tv_persone,guida,versione,risposta_persa)}
 
 async def main(nomi):
     async with async_playwright() as p:
@@ -472,15 +485,17 @@ async def main(nomi):
                 await f(*t);errori=[e for x in t for e in x.errori]
                 assert not errori,errori
                 print("ok     ",nome);return True
-            except Exception as e:print("FALLITA",nome,"-",type(e).__name__,e,[x.errori for x in t]);return False
+            except Exception as e:print("FALLITA",nome,"riga",[r.lineno for r in traceback.extract_tb(e.__traceback__) if r.filename==__file__][-1],"-",type(e).__name__,e,[x.errori for x in t]);return False
         esiti=await asyncio.gather(*(una(n) for n in nomi));await b.close()
     return all(esiti)
 
 if __name__=="__main__":
-    procs=[subprocess.Popen(["node",str(root/"tests/broker.js")]),server(8899)]
+    procs=[subprocess.Popen(["node",str(root/"tests/broker.js")],stdout=subprocess.PIPE,text=True),server(8899)]
     try:
         aspetta_porta(8888);aspetta_porta(8899)
         bene=asyncio.run(main(sys.argv[1:] or list(PROVE)))
     finally:
         for x in procs:x.terminate()
+    persi=procs[0].communicate()[0].split()
+    if persi:bene=False;print("FALLITA limite del broker: persi",len(persi),"messaggi, per esempio",persi[:3])
     print("Tutte le prove superate" if bene else "Ci sono prove fallite");sys.exit(not bene)
