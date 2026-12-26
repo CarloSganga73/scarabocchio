@@ -8,7 +8,7 @@ import {board,disegno} from "./giochi/disegno.js";
 import {taboo} from "./giochi/vietate.js";
 import {intruder,setupIntruder} from "./giochi/intruso.js";
 import {bomb,setupBomb} from "./giochi/bomba.js";
-import {invia,prepara,riconnetti,scatola} from "./telefoni.js";
+import {collegaTv,invia,prepara,riconnetti,scatola,scollega} from "./telefoni.js";
 function menu(p){$("wrap").hidden=true;p.append(el("<p>A cosa giochiamo?</p>"));
  for(const [k,i,t,d,c] of GAMES){const b=btn("",()=>{setG(k);render()},"game");b.style.background=c;b.innerHTML=`<i aria-hidden="true">${i}</i><span><b>${t}</b><small>${d}</small></span>`;p.append(b)}}
 function schermata(){stopTimer();if(!["draw","tplay","play"].includes(S?.phase))stopMetro();const p=$("panel");p.innerHTML="";$("reset").hidden=!S;if(!G)prepara(null);
@@ -19,10 +19,16 @@ function schermata(){stopTimer();if(!["draw","tplay","play"].includes(S?.phase))
  if(S&&m==="T")return taboo(p);
  board();S?disegno(p):setup(p)}
 // i telefoni si collegano mentre si preparano le squadre o tra un turno e l'altro
-const scatolaVisibile=()=>S?S.phase==="word"||S.phase==="tready":G&&G!=="I"&&G!=="B";
+const scatolaVisibile=()=>!S||["word","tready","ready"].includes(S.phase);
 setRender(()=>{schermata();if(scatolaVisibile())$("panel").append(scatola());invia()});
 let armed=0;$("reset").onclick=e=>{const b=e.target;if(!armed){armed=1;b.textContent="Tocca ancora per chiudere la partita";setTimeout(()=>{armed=0;b.textContent="Torna al menu"},3000);return}armed=0;b.textContent="Torna al menu";setS(null);setG(null);try{localStorage.removeItem("scar")}catch(e){}render()};
-function start(d){try{setS(d.S||JSON.parse(localStorage.getItem("scar")))}catch(e){setS(null)}riconnetti();render()}
+function start(d){try{setS(d.S||JSON.parse(localStorage.getItem("scar")))}catch(e){setS(null)}riconnetti();render();
+ // QR mostrato dalla TV
+ const tv=/^#tv=(\w{4})$/.exec(location.hash);if(tv){history.replaceState(null,"",location.pathname);collegaTv(tv[1])}}
+// una scheda sola comanda la partita: quella aperta per ultima
+const scheda=String(Math.random());try{localStorage.setItem("scarScheda",scheda)}catch(e){}
+addEventListener("storage",e=>{if(e.key!=="scarScheda"||e.newValue===scheda)return;scollega();stopTimer();stopMetro();setRender(()=>{});
+ $("reset").hidden=true;$("wrap").hidden=true;$("panel").replaceChildren(el("<p>La partita è aperta in un'altra scheda.</p>"),btn("Continua qui",()=>location.reload()))});
 window.claude?.hot?.snapshot(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");

@@ -1,0 +1,31 @@
+/* TV: misure in vh, leggibile da lontano. Niente proprietà recenti (gap nei flex, inset, aspect-ratio, min()) */
+@font-face{font-family:Lilita;src:url(fonts/lilita-400.woff2) format("woff2")}
+@font-face{font-family:Fredoka;font-weight:400;src:url(fonts/fredoka-400.woff2) format("woff2")}
+@font-face{font-family:Fredoka;font-weight:700;src:url(fonts/fredoka-700.woff2) format("woff2")}
+:root{--P:#ffd23f;--O:#38c6ff;--A:#ff7a59;--D:#b58cff;--T:#4fe08a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{color:#fff;font:400 3vh/1.35 Fredoka,sans-serif;background:radial-gradient(circle at 15% 0,#5a2a8c 0,transparent 55%),radial-gradient(circle at 100% 40%,#0f5f8f 0,transparent 50%),radial-gradient(circle at 20% 100%,#8c2460 0,transparent 45%),#17123a;padding:3vh 3vw}
+header{display:flex;align-items:center;height:9vh}h1{margin:0;flex:1;font:400 6.5vh/1 Lilita,sans-serif;color:#ffd23f;text-shadow:0 .5vh 0 #c2410c}
+#st{margin:0 2vw}button{font:700 2.8vh Fredoka,sans-serif;padding:1.2vh 2vw;border:0;border-radius:2vh;background:#ece7ff;color:#38297d}button:focus{outline:.6vh solid #38c6ff}
+main{display:flex;height:84vh;align-items:center;justify-content:center;text-align:center}p{margin:0 0 1.6vh}
+#wrap{position:relative;flex:none;padding:1.6vh;border-radius:3vh;background:#ffffff14;border:1px solid #ffffff30}
+#board{position:relative;display:grid;grid-template-columns:repeat(6,14vh);grid-template-rows:repeat(5,14vh);grid-gap:1.2vh}
+.sq{border-radius:2.2vh;color:#1d1446;display:flex;flex-direction:column;align-items:center;justify-content:center;background-image:linear-gradient(#fff9,#fff0 45%,#0002);box-shadow:0 .6vh 0 #0006;font:400 2.6vh Lilita,sans-serif}
+.sq svg{width:7vh;height:7vh;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.sq.now{outline:.6vh solid #fff}
+.pawn{position:absolute;left:0;top:0;width:5vh;height:6.2vh;border-radius:2.5vh 2.5vh 1.4vh 1.4vh;border:.4vh solid #fff;display:flex;align-items:center;justify-content:center;font:400 3vh Lilita,sans-serif;box-shadow:0 .8vh 1.2vh #0009;transition:transform .26s cubic-bezier(.3,1.8,.6,1);z-index:2}
+#scena{position:absolute;left:50%;top:50%;margin:-48px 0 0 -48px;z-index:5;transform:scale(2.2)}
+.scene{width:96px;height:96px;perspective:500px}.cube{width:96px;height:96px;position:relative;transform-style:preserve-3d;transform:rotateX(-20deg) rotateY(25deg);transition:transform 1.3s cubic-bezier(.2,.8,.25,1)}
+.face{position:absolute;left:0;top:0;width:96px;height:96px;border-radius:16px;background:linear-gradient(135deg,#fff,#ddd5ff);border:2px solid #b4a8ea;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12px}.face i{width:16px;height:16px;border-radius:50%;background:#241a52;place-self:center}
+#lato{flex:1;min-width:0;padding-left:3vw}#grande{width:100%}
+.msg{font:400 5.4vh/1.15 Lilita,sans-serif}.mut{color:#c4bcf0}.enorme{font:400 16vh/1.1 Lilita,sans-serif;color:#ffd23f}#codice{letter-spacing:2vh;margin:0}
+.tag{display:inline-block;border-radius:9vh;padding:.8vh 3vh;color:#1d1446;font-weight:700}
+.word{display:inline-block;font:400 6vh Lilita,sans-serif;background:#fffaf0;color:#241a52;border-radius:2vh;padding:1vh 4vh}
+.tempo{font:400 17vh/1 Lilita,sans-serif;margin-bottom:2vh}.tempo.poco{color:#ff6b81}
+.squadre{list-style:none;margin:0 0 2vh;padding:0}.squadre li{display:flex;align-items:center;justify-content:space-between;text-align:left;border-radius:2vh;padding:1vh 2.4vh;margin-bottom:1vh;opacity:.75}.squadre li.on{opacity:1;box-shadow:0 0 0 .5vh #fff}
+.squadre small{display:block;font-size:2.3vh;min-height:1.3em}.squadre strong{font:400 7vh/1 Lilita,sans-serif;margin-left:3vh}
+#grande .squadre{display:flex;justify-content:center;flex-wrap:wrap}#grande .squadre li{margin:1vh;min-width:20vw}
+.qr{background:#fff;width:34vh;height:34vh;margin:0 auto 1.5vh}.qr svg{width:100%;height:100%;display:block}
+#lato .invito{display:flex;align-items:center;text-align:left}#lato .qr{width:20vh;height:20vh;margin:0 2vh 0 0;flex:none}
+#abbina{display:flex;align-items:center}#abbina .qr{width:50vh;height:50vh;margin:0 5vw 0 0}
+.tcard{display:inline-block;min-width:44vh;border-radius:2vh;overflow:hidden;background:#fff}.tcard h2{margin:0;padding:1.5vh;background:#241a52;color:#ffd23f;font:400 6vh Lilita,sans-serif}.tcard ul{list-style:none;margin:0;padding:1.5vh;color:#c81e5b;font-weight:700}

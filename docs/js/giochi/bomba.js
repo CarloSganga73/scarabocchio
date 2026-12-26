@@ -3,6 +3,9 @@ import {S,setS,save,render} from "../stato.js";
 import {SYL} from "../dati.js";
 import {back,btn,el,lock,startTimer,stopTimer,title} from "../ui.js";
 import {boom,tock} from "../suoni.js";
+import {registra} from "../telefoni.js";
+// alla TV non si dice quanto manca allo scoppio
+registra("B",{pubblico:()=>({sillaba:S.phase==="tick"?S.syl:""})});
 export function setupBomb(p){p.append(title("B"));
  p.append(el(`<p class="mut">Accendi la miccia, di' una parola che contiene le lettere mostrate e passa il telefono. Niente ripetizioni. Chi lo ha in mano allo scoppio perde.</p>`),
    btn("Prepara la bomba",()=>{setS({mode:"B",phase:"ready"});save();render()}));back(p)}

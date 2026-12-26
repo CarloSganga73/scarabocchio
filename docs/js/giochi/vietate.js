@@ -41,7 +41,7 @@ export function taboo(p){
   const ok=btn("Indovinata +1",giusta);ok.id="ok";const r=el("");r.className="row";
   const bz=btn("",errore,"buzz");let conta=false;
   r.append(btn("Passa",salta,"alt"));p.append(bz,ok,r);if(S.ultima)p.append(tastoContesta());
-  (function attesa(){const ms=inPausa();conta=ms>PAUSA_CARTA||conta&&ms>0;bz.disabled=ms>0;bz.textContent=conta?"🚨 "+Math.ceil(ms/1000):"🚨 BUZZ! −1";if(ms&&bz.isConnected)setTimeout(attesa,100)})();
+  (function attesa(){if(!bz.isConnected)return;const ms=inPausa();conta=ms>PAUSA_CARTA||conta&&ms>0;bz.disabled=ms>0;bz.textContent=conta?"🚨 "+Math.ceil(ms/1000):"🚨 BUZZ! −1";if(ms)setTimeout(attesa,100)})();
  }else if(S.phase==="tstop"){
   p.append(el(`<p class="big small">✋ Tempo fermo</p><p>${S.resta>0?`Restano ${Math.ceil(S.resta/1000)} s. `:""}Mettetevi d'accordo sull'ultimo punto: <b>${punto(S.ultima.d)}</b></p>`),carta(CARDS[S.ultima.card]),
    btn("Il punto resta",()=>risolvi(false)),btn("Annulla il punto",()=>risolvi(true),"alt"));

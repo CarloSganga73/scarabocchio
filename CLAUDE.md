@@ -14,11 +14,16 @@ Sito statico (HTML, CSS, JS senza build), pubblicato con GitHub Pages dalla cart
 
 ## File
 - `docs/index.html`, `style.css`: la pagina del telefono principale
+- `docs/gioca.html`: telefono di un giocatore, uno per persona, dal QR
+- `docs/tv.html`, `tv.css`: TV o portatile (su GitHub Pages risponde anche a `/tv`)
+- `docs/buzzer.html`: buzzer che fa solo il suono; con un codice stanza porta a `gioca.html` (vecchi QR)
 - `docs/js/`: moduli JavaScript nativi, senza build
   - `main.js` avvio e scelta della schermata; `stato.js` partita in corso (`S`, si sostituisce con `setS`) e `render()`
-  - `ui.js` pulsanti, timer, coriandoli; `suoni.js`; `rete.js` collegamento MQTT; `dati.js` parole, carte, luoghi, sillabe
+  - `telefoni.js` telefoni e TV collegati, QR, invio delle viste; ogni gioco si registra con `registra`
+  - `ui.js` pulsanti, timer, coriandoli; `suoni.js`; `rete.js` collegamento MQTT; `dati.js` parole, carte, luoghi, sillabe; `tabellone.js` caselle, pedine, dado
   - `giochi/`: `squadre.js` (preparazione), `disegno.js` (anche Mimo), `vietate.js`, `intruso.js`, `bomba.js`
-- `docs/buzzer.html`: telefono dell'avversario nelle Parole vietate (usa `rete.js` e `suoni.js`)
+  - `gioca.js`, `tv.js`: le altre due pagine; `mqtt-mini.js`: client MQTT per la TV, perché `mqtt.min.js` usa sintassi recente
+- La TV ha spesso un browser vecchio: `tv.js`, `mqtt-mini.js`, `rete.js`, `suoni.js`, `tabellone.js`, `dati.js` e `tv.css` evitano la sintassi recente (lo controlla la prova `sintassi_tv`)
 - `docs/sw.js`, `manifest.json`: PWA (rete prima, cache se offline)
 - `docs/mqtt.min.js` (MQTT.js, MIT), `qr.js` (qrcode-generator, MIT), `fonts/` (Lilita One e Fredoka, OFL)
 
@@ -33,26 +38,29 @@ Sintetizzati con WebAudio: metronomo (un colpo al secondo, accelera negli ultimi
 
 ## Collegamento tra telefoni
 MQTT via WebSocket, broker pubblico `wss://broker.emqx.io:8084/mqtt` (sostituibile con `window.BROKER`).
-Il telefono principale è l'unico che decide lo stato. Stanza di 6 caratteri, passata a `buzzer.html#CODICE` con un QR.
+Il telefono principale è l'unico che decide lo stato; se si apre il gioco in due schede comanda l'ultima.
+Stanza di 6 caratteri, passata a `gioca.html#CODICE` con un QR. Nessun messaggio è retained: chi si collega chiede lo stato.
 
 Topic `scarabocchio-gioco/<STANZA>/`:
-- `state` (dal principale, non retained): `{on:true,id,c:[parola,5 vietate],team,left,wait}` oppure `{on:false,team}`. `left` è il tempo residuo del turno e `wait` quello della pausa del BUZZ, in ms: mai orari, gli orologi dei telefoni possono essere sbagliati
-- `hello` (dal buzzer): chiede lo stato
-- `buzz` (dal buzzer): `{id}`; ignorato se `id` non è la carta in gioco o durante la pausa (3 s dopo un BUZZ, 1 s dopo Indovinata o Passa)
+- `hello` (da telefoni e TV): `{id,s,nome,sq}` oppure `{id,s,tv:true,audio,codice}`; `s` cambia a ogni apertura della pagina
+- `via` (last will): `{id,s}`; `chi` (dal principale): chiede a tutti di ripetere `hello`
+- `state` (dal principale, per la TV): fase, squadre, punti, posizioni, tempi. **Mai parole, carte, ruoli o luoghi in gioco**
+- `p/<id>` (dal principale, per un telefono): la vista da mostrare, `{t:"carta"|"disegna"|"attesa"|…}`
+- `azione` (dai telefoni): `{id,tipo}` con `tipo` buzz, giusta, passa, contesta, io, via, pronto, indovinato, dado; per le carte anche `carta`, ignorata se non è quella in gioco
+- I tempi (`left`, `wait`) sono durate in ms, mai orari: gli orologi dei telefoni possono essere sbagliati
+
+La TV aspetta nella stanza `TV<CODICE>` (4 caratteri, mostrati a schermo): il principale le manda `entra` `{stanza}`.
+
+Regole di gioco legate ai telefoni:
+- BUZZ: dopo un BUZZ gli altri non valgono per 3 s, dopo Indovinata o Passa per 1 s
+- Contesta: ferma il tempo, copre la carta in gioco; ogni punto si contesta una volta, decide il principale
+- Disegno e Mimo: quando ogni squadra in gara ha un "Disegno io", 3 s di conto, 5 s di parola, poi il timer. "Indovinato!" ferma il tempo e il principale conferma. Se una squadra non ha telefoni si gioca dal principale
 
 ## Limiti noti
-- Il broker è pubblico: chi conosce il codice stanza legge le carte mentre si gioca.
-- Buzzer provato su telefoni veri con il broker pubblico il 26/12/2026.
+- Il broker è pubblico: chi conosce il codice stanza può leggere anche i messaggi privati mentre si gioca.
+- Buzzer provato su telefoni veri con il broker pubblico il 26/12/2026. Telefoni in squadra, disegnatori e TV provati solo in automatico: mancano telefoni e TV veri.
 
 ## Prossimi passi
-1. Pubblicare su GitHub Pages e provare su telefoni veri, buzzer compreso.
-2. Dividere `app.js` in moduli (parole e carte a parte, un file per gioco, suoni, rete).
-3. **Telefoni dei disegnatori/mimi** (uno per squadra, collegato con QR):
-   - nelle sfide "tutti giocano" ogni disegnatore tocca "Pronto";
-   - quando tutti sono pronti: conto di 3 s, parola visibile 5 s, poi il timer parte da solo;
-   - il disegnatore tocca "Indovinato"; il principale accetta il primo arrivato, con possibilità di annullare;
-   - tasto da tenere premuto per rivedere la parola;
-   - stesso meccanismo (senza attesa degli altri) nei turni di una sola squadra;
-   - se un telefono manca o si scollega si gioca come ora.
-4. **`tv.html`** per smart TV o portatile: tabellone, pedine, dado, timer, punteggi. La parola arriva solo a fine turno. La TV mostra un codice o QR che il principale legge. Prevedere un tasto OK per attivare l'audio.
-5. Più avanti: server proprio (un container, con Tailscale Funnel o su hotspot con Termux). Non esporre Home Assistant.
+1. Provare telefoni in squadra, disegnatori e TV con apparecchi veri.
+2. Eventuale: ruoli dell'intruso sui telefoni dei giocatori.
+3. Più avanti: server proprio (un container, con Tailscale Funnel o su hotspot con Termux). Non esporre Home Assistant.

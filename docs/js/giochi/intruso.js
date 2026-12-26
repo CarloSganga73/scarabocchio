@@ -3,6 +3,9 @@ import {S,setS,save,render} from "../stato.js";
 import {PLACES} from "../dati.js";
 import {back,btn,confetti,cycle,el,lock,startTimer,stopTimer,tieni,title} from "../ui.js";
 import {evviva,gong,metro,vibra} from "../suoni.js";
+import {registra} from "../telefoni.js";
+// alla TV ruolo e luogo arrivano solo alla fine
+registra("I",{pubblico:()=>({left:S.phase==="play"?Math.max(0,S.end-Date.now()):0,...(S.phase==="end"?{spia:S.spy+1,luogo:S.place}:{})})});
 export function setupIntruder(p){p.append(title("I"));
  const n=cycle(p,v=>"Giocatori: "+v,[4,5,6,7,8,9,10,11,12,3]),min=cycle(p,v=>"Tempo: "+v+" minuti",[6,8,10,4]);
  p.append(el(`<p class="mut">Tutti conoscono il luogo tranne l'intruso. A turno fatevi domande: l'intruso deve restare nascosto o indovinare dove siete.</p>`),

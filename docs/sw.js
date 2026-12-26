@@ -1,5 +1,5 @@
-const C="scarabocchio-v13",F=["./","index.html","manifest.json","icon-192.png","icon-512.png","buzzer.html","gioca.html","mqtt.min.js","qr.js","style.css","fonts/lilita-400.woff2","fonts/fredoka-400.woff2","fonts/fredoka-700.woff2",
-"js/main.js","js/stato.js","js/ui.js","js/suoni.js","js/rete.js","js/dati.js","js/telefoni.js","js/tabellone.js","js/gioca.js","js/giochi/squadre.js","js/giochi/disegno.js","js/giochi/vietate.js","js/giochi/intruso.js","js/giochi/bomba.js"];
+const C="scarabocchio-v13",F=["./","index.html","manifest.json","icon-192.png","icon-512.png","buzzer.html","gioca.html","tv.html","tv.css","mqtt.min.js","qr.js","style.css","fonts/lilita-400.woff2","fonts/fredoka-400.woff2","fonts/fredoka-700.woff2",
+"js/main.js","js/stato.js","js/ui.js","js/suoni.js","js/rete.js","js/dati.js","js/telefoni.js","js/tabellone.js","js/gioca.js","js/tv.js","js/mqtt-mini.js","js/giochi/squadre.js","js/giochi/disegno.js","js/giochi/vietate.js","js/giochi/intruso.js","js/giochi/bomba.js"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:"reload"}))))));
 // via le cache vecchie: senza rete si deve aprire l'ultima versione vista
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("scarabocchio-")&&x!==C).map(x=>caches.delete(x))))));

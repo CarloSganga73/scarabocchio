@@ -2,7 +2,7 @@
 let ac=null,muto=false;
 export function apri(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}
 export function vibra(v){if(navigator.vibrate)navigator.vibrate(v)}
-// metronomo e gong tacciono se li suona già la TV
+// metronomo, gong e dado tacciono se li suona già la TV
 export function silenzia(v){muto=v}
 export function buzz(){try{apri();const g=ac.createGain();g.gain.value=.45;g.connect(ac.destination);
  for(const hz of[220,233]){const o=ac.createOscillator();o.type="square";o.frequency.value=hz;o.connect(g);o.start();o.stop(ac.currentTime+.7)}}catch(e){}vibra([200,60,300])}
@@ -20,9 +20,9 @@ export function metro(end){if(mtEnd===end)return;stopMetro();mtEnd=end;beat=0;
 // effetti: dado che rotola, saltelli, fanfare
 function glide(a,b,dur,vol,delay=0,type="sine"){try{apri();const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur)}catch(e){}}
 // colpetti sempre più radi, come un dado che si ferma, poi "ta-dà"
-export function dado(){let t=0;for(let k=0;k<11;k++){const f=300+Math.random()*700;glide(f,f*.6,.05,.4,t,"triangle");t+=.05+k*.012}glide(660,660,.1,.3,1.38,"triangle");glide(990,990,.25,.3,1.48,"triangle")}
+export function dado(){if(muto)return;let t=0;for(let k=0;k<11;k++){const f=300+Math.random()*700;glide(f,f*.6,.05,.4,t,"triangle");t+=.05+k*.012}glide(660,660,.1,.3,1.38,"triangle");glide(990,990,.25,.3,1.48,"triangle")}
 // "boing" che sale di tono a ogni casella
-export function salto(n){const f=240*2**(n*2/12);glide(f,f*2.4,.18,.35);glide(f*2.4,f*1.6,.09,.2,.17)}
+export function salto(n){if(muto)return;const f=240*2**(n*2/12);glide(f,f*2.4,.18,.35);glide(f*2.4,f*1.6,.09,.2,.17)}
 export function melodia(seq,type){let t=0;for(const [f,d] of seq){glide(f,f,d*1.6,.25,t,type);t+=d}}
 export function evviva(){melodia([[523,.09],[659,.09],[784,.09],[1047,.2]],"triangle")}
 export function vittoria(){melodia([[523,.15],[523,.15],[523,.15],[659,.3],[587,.15],[659,.15],[784,.6]],"square")}

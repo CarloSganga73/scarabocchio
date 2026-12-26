@@ -22,11 +22,14 @@ def aspetta_porta(porta):
 class Telefono:
     """Una pagina in un contesto suo, come un telefono a parte."""
     def __init__(self,browser):self.b=browser;self.errori=[]
-    async def apri(self,url=URL,sw="block",init=""):
-        self.c=await self.b.new_context(viewport={"width":390,"height":844},service_workers=sw)
+    async def apri(self,url=URL,sw="block",init="",ascolta=None,schermo=(390,844)):
+        self.c=await self.b.new_context(viewport={"width":schermo[0],"height":schermo[1]},service_workers=sw)
         await self.c.add_init_script('window.BROKER="ws://127.0.0.1:8888";'+init)
         self.p=await self.c.new_page();self.p.on("pageerror",lambda x:self.errori.append(str(x)))
         self.p.on("requestfailed",lambda r:self.errori.append(f"{r.url} {r.failure}"));self.p.set_default_timeout(8000)
+        # tutto ciò che arriva dal broker, per controllare che non ci siano segreti
+        testo=lambda x:x if isinstance(x,str) else x.decode("utf-8","ignore")
+        if ascolta is not None:self.p.on("websocket",lambda w:w.on("framereceived",lambda x:ascolta.append(testo(x))))
         await self.p.goto(url);return self
     async def js(self,expr):return await self.p.evaluate(JS.replace("EXPR",expr))
     async def tocca(self,nome):await self.p.get_by_role("button",name=nome).first.click()
@@ -103,7 +106,7 @@ async def apri_stanza(t,gioco="Parole vietate",squadre=2):
     """Prepara la partita e restituisce il codice della stanza; la partita comincia con Inizia."""
     await t.apri();await t.tocca(gioco)
     if squadre>2:await t.p.get_by_role("button",name=str(squadre),exact=True).click()
-    await t.tocca("Collega altri telefoni");await t.p.locator(".qr svg").wait_for()
+    await t.tocca("Collega telefoni e TV");await t.p.locator(".qr svg").wait_for()
     return await t.testo("#telefoni .mut b")
 
 async def entra(z,stanza,nome,squadra,init=""):
@@ -189,8 +192,8 @@ async def disegnatori(t,z,y,x):
     await t.tocca("Inizia");await y.tocca("Disegno io");await vede(y,"Sei tu!");await t.p.get_by_text("Yuri").wait_for()
     await vede(x,"Yuri disegna per la tua squadra")
     assert await t.js("S.phase")=="word" and await t.p.locator("#hold").count()==0
-    await z.tocca("Disegno io");await t.fase("leggi")
-    parola=await t.js("S.word");await z.p.locator(".word").wait_for()
+    await t.js('(S.word="elicottero")');await z.tocca("Disegno io");await t.fase("leggi")
+    parola="elicottero";await z.p.locator(".word").wait_for()
     assert await z.testo(".word")==parola==await y.testo(".word") and parola not in await x.testo("#panel") and parola not in await t.testo("#panel")
     await t.fase("draw");assert 58000<await t.js("S.end-Date.now()")<=60000;assert await z.tieni()==parola;await vede(x,"Indovinate!")
     # Indovinato ferma il tempo; se non vale riparte da dove era
@@ -201,7 +204,8 @@ async def disegnatori(t,z,y,x):
     await vede(y,"tira il dado");await z.tocca("Tira il dado");await t.p.wait_for_timeout(300);assert await t.js("S.teams[0].pos")>0
     await t.p.locator("#reset:enabled").wait_for();await t.fase("word")
     # la parola del turno nuovo non arriva a chi non disegna
-    for k in (z,y,x):assert await t.js("S.word") not in await k.testo("#panel")
+    await t.p.wait_for_timeout(200)
+    for k in (z,y,x):assert await k.p.locator(".word").count()==0
 
 async def senza_telefoni(t,z):
     """Se una squadra non ha telefoni, o qualcuno manca, si gioca come sempre."""
@@ -213,6 +217,54 @@ async def senza_telefoni(t,z):
     await t.js('(S.senza=false,save())');await t.p.reload();await z.tocca("Mimo io");await t.fase("draw",12000)
     # telefono caduto a metà turno: la parola si rilegge dal principale
     await z.c.close();assert await t.tieni()==await t.js("S.word");await t.tocca("Indovinata!");await t.fase("judge")
+
+async def tv(t,v,z):
+    """La TV si collega con il codice, segue la partita e non riceve mai parole o carte in gioco."""
+    ricevuti=[]
+    await v.apri(URL+"tv.html",ascolta=ricevuti,schermo=(1280,720));codice=await v.testo("#codice");assert len(codice)==4
+    stanza=await apri_stanza(t,"Disegno");await t.p.locator("#codiceTv").fill(codice.lower());await t.tocca("📺 Collega")
+    await t.p.get_by_text("TV collegata").wait_for();await entra(z,stanza,"Zoe","Squadra 1")
+    async def tv_vede(testo):await v.p.locator("main").get_by_text(testo).first.wait_for()
+    await tv_vede("Zoe");assert await v.p.locator(".qr svg").first.is_visible()
+    await t.tocca("Inizia");await tv_vede("Tutti giocano");assert await v.p.locator(".sq").count()==30 and await v.p.locator(".pawn").count()==2
+    # con l'audio sulla TV il telefono principale tace
+    muto="async()=>{let n=0;const o=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){n++;return o.call(this)};(await import('/js/suoni.js')).gong();AudioContext.prototype.createOscillator=o;return n}"
+    assert await t.p.evaluate(muto)>0;await v.p.locator("#audio").click();await t.p.wait_for_timeout(300);assert await t.p.evaluate(muto)==0
+    await t.tocca("Via!");await v.p.locator(".tempo").wait_for();assert int(await v.testo(".tempo")) in (59,60)
+    segreta=await t.js("S.word");await t.p.wait_for_timeout(300);assert ricevuti and f'"{segreta}"' not in "".join(ricevuti)
+    await t.tocca("Indovinata!");await v.p.locator("#lato .word").wait_for();assert await v.testo("#lato .word")==segreta
+    await t.tocca("Squadra 1");await tv_vede("tira il dado");await t.tocca("Tira il dado");await v.p.locator("#scena .cube").wait_for()
+    nuova=await t.js("S.word");await t.p.locator("#reset:enabled").wait_for();await v.p.locator("#scena").wait_for(state="hidden")
+    assert f'"{nuova}"' not in "".join(ricevuti)
+    casella=await t.js("S.teams[0].pos");assert await v.p.evaluate("i=>[...document.querySelectorAll('.sq')].findIndex(x=>x.classList.contains('now'))===i",casella)
+    # alla ricarica la TV si ricollega da sola
+    await v.p.reload();await v.p.locator(".sq.now").wait_for()
+    await t.menu();await tv_vede("Scegliete un gioco")
+    await t.tocca("Parole vietate");await t.tocca("Inizia");await t.tocca("Via!");await v.p.locator(".tempo").wait_for()
+    parola=(await carta(t));await t.p.wait_for_timeout(300);assert '"'+parola+'"' not in "".join(ricevuti)
+    await t.tocca("Indovinata");await v.p.locator(".squadre strong",has_text="1").wait_for()
+    await t.tocca("Contesta");await tv_vede("Tempo fermo");assert await carta(v)==parola;await t.tocca("Il punto resta");await t.menu()
+    # intruso e bomba: niente ruoli, luogo o tempo che manca allo scoppio
+    await t.tocca("intruso");await t.tocca("Distribuisci");await tv_vede("Passatevi il telefono");luogo=await t.js("S.place")
+    assert f'"{luogo}"' not in "".join(ricevuti);await t.menu()
+    ricevuti.clear();await t.tocca("bomba");await t.tocca("Prepara");await t.tocca("Accendi");await v.p.locator("#grande .enorme",has_text=re.compile("^"+await t.js("S.syl")+"$")).wait_for();assert "left" not in "".join(ricevuti)
+
+async def tv_qr(t,v):
+    """Il QR della TV apre il gioco già pronto a collegarsi; la scheda di prima si ferma."""
+    await t.apri();await t.tocca("Disegno");await t.tocca("Inizia");parola=await t.js("S.word")
+    await v.apri(URL+"tv.html",schermo=(1280,720));codice=await v.testo("#codice");prima=t.p
+    t.p=await t.c.new_page();t.p.set_default_timeout(8000);await t.p.goto(URL+"#tv="+codice)
+    await prima.get_by_text("aperta in un'altra scheda").wait_for();await v.p.locator(".sq").first.wait_for()
+    assert await t.js("S.word")==parola and "#" not in t.p.url
+    await t.p.locator("#codiceTv").fill("ZZZZ");await t.tocca("📺 Collega");await t.p.get_by_text("Nessuna TV con il codice ZZZZ").wait_for(timeout=12000)
+
+async def sintassi_tv(t):
+    """I file che girano sulla TV evitano la sintassi che i browser di qualche anno fa non leggono."""
+    for n in ("tv","mqtt-mini","rete","suoni","tabellone","dati"):
+        codice=re.sub(r"//.*","",(docs/f"js/{n}.js").read_text(encoding="utf-8"))
+        brutta=re.findall(r"\?\.[A-Za-z_(\[]|\?\?|\|\|=|&&=|catch\{|\.at\(|\.replaceAll\(|replaceChildren",codice);assert not brutta,(n,brutta)
+    css=(docs/"tv.css").read_text(encoding="utf-8").split("*/",1)[1]
+    brutte=re.findall(r"[;{]gap:|inset:|aspect-ratio|min\(|clamp\(",css);assert not brutte,brutte
 
 async def buzzer_da_solo(t):
     await t.apri(URL+"buzzer.html");assert "Non collegato" in await t.testo("#st")
@@ -241,7 +293,7 @@ async def modulo_perso(t):
     assert t.errori and all("suoni.js" in e for e in t.errori),t.errori
     t.errori.clear()
 
-PROVE={f.__name__:f for f in (disegno,mimo,intruso,bomba,vietate,squadre,buzzer,pausa_buzz,contesta,disegnatori,senza_telefoni,buzzer_da_solo,senza_rete,modulo_perso)}
+PROVE={f.__name__:f for f in (disegno,mimo,intruso,bomba,vietate,squadre,buzzer,pausa_buzz,contesta,disegnatori,senza_telefoni,tv,tv_qr,sintassi_tv,buzzer_da_solo,senza_rete,modulo_perso)}
 
 async def main(nomi):
     async with async_playwright() as p:

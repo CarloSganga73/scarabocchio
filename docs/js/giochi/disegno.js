@@ -89,6 +89,6 @@ function vista(t){const mio=inGara().includes(t.sq),a=artista(t.sq),io=a?.id===t
  default:return{t:"attesa",testo:"🏆 Ha vinto "+di}}}
 // parola: solo quella del turno finito
 function pubblico(){const finita=S.phase==="judge"&&S.proposta==null;
- return{fase:occupato?"tiro":S.phase,turno:S.turn,posizioni:S.teams.map(t=>t.pos),cat:cat(),tutti:cat()==="T",secs:S.secs,left:["conto","leggi","draw"].includes(S.phase)?resta():0,
+ return{fase:occupato?"tiro":S.phase,turno:S.turn,posizioni:S.teams.map(t=>t.pos),cat:cat(),tutti:cat()==="T",sub:S.sub,secs:S.secs,left:["conto","leggi","draw"].includes(S.phase)?resta():0,
   parola:finita?S.word:["word","roll","end"].includes(S.phase)?S.detta||"":"",proposta:S.proposta,tiro:S.tiro}}
 registra("DM",{vista,pubblico,azione(t,d){if(d.tipo==="pronto")pronto(t);else if(d.tipo==="indovinato")indovinato(t);else if(d.tipo==="dado"&&t.sq===S.turn)tira()}});

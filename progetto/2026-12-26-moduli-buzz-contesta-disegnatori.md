@@ -36,8 +36,8 @@ Moduli JavaScript nativi in `docs/js/`. Alternative scartate: più `<script>` co
 - La parola va solo ai telefoni che devono vederla e non resta sul broker (messaggio non retained).
 
 ## Aggiornamento del 26/12/2026
-Ordine: 1 moduli (fatto), 2 pausa dopo il BUZZ (fatto), 3 contestazione, 4 telefoni in squadra,
-5 disegnatori e mimi sopra il passo 4, 6 TV. I passi 4 e 6 sono da definire nei dettagli.
+Tutti i passi sono realizzati: 1 moduli, 2 pausa dopo il BUZZ, 3 contestazione, 4 telefoni in squadra,
+5 disegnatori e mimi sopra il passo 4, 6 TV.
 
 - **Telefoni in squadra**: un solo QR per tutti, `gioca.html`. Ognuno sceglie la squadra; cosa vede
   dipende dal gioco e dal turno. Sostituisce `buzzer.html` e la pagina `disegnatore.html` prevista sopra.
