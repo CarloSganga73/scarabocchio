@@ -1,0 +1,60 @@
+// telefono di un giocatore: sceglie la squadra, mostra la vista mandata dal telefono principale e invia azioni
+import {codice,collega} from "./rete.js";
+import {$,COL,btn,el,lock,tieni} from "./ui.js";
+import {buzz as suona,vibra} from "./suoni.js";
+const stanza=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,""),s=codice(6),p=$("panel");
+let io={id:"",nome:"",sq:null,stanza},m=null,firma="",scade=0,fermo=0,conta=false,cambia=false,rete=null,ultimo=0,flash;
+try{io={...io,...JSON.parse(localStorage.getItem("scarGiocatore"))}}catch(e){}
+if(!io.id)io.id=codice(10);
+if(io.stanza!==stanza){io.stanza=stanza;io.sq=null}
+const ciao=()=>rete.invia("hello",{id:io.id,s,nome:io.nome,sq:io.nome?io.sq:null});
+const fai=(tipo,x)=>{lock();rete.invia("azione",{id:io.id,tipo,...x})};
+const stato=t=>$("st").textContent=t;
+if(stanza&&window.mqtt){stato("Collegamento…");
+ rete=collega(stanza,["chi","p/"+io.id],{addio:{id:io.id,s},connesso(){stato("");ciao()},perso(){stato("Connessione persa, riprovo…")},
+  messaggio(k,d){if(k==="chi")return ciao();
+   m=d;scade=Date.now()+(d.left||0);fermo=Date.now()+(d.wait||0);conta=false;
+   // si ridisegna solo se cambia qualcosa oltre al tempo: chi tiene premuto per leggere non viene interrotto
+   const f=JSON.stringify({...d,left:0,wait:0});if(f!==firma){firma=f;disegna()}tempo()}});
+ // il telefono si è riacceso: chiede com'è la partita adesso
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)ciao()});
+}else stato(stanza?"Collegamento non disponibile: ricarica la pagina.":"Manca il codice della stanza: inquadra il QR sul telefono principale.");
+addEventListener("hashchange",()=>location.reload());
+function scelta(){const v=$("nome")?.value??io.nome,attivo=document.activeElement?.id==="nome";p.innerHTML="";
+ const f=document.createElement("input");f.id="nome";f.maxLength=16;f.placeholder="Il tuo nome";f.setAttribute("aria-label","Il tuo nome");f.value=v;f.autocomplete="off";
+ const avviso=el("");avviso.className="mut";
+ p.append(el("<p><b>Come ti chiami?</b></p>"),f,el("<p><b>In che squadra giochi?</b></p>"));
+ m.squadre.forEach((n,i)=>{const b=btn(n,()=>{io.nome=f.value.trim();if(!io.nome){avviso.textContent="Prima scrivi il tuo nome.";f.focus();return}
+  io.sq=i;cambia=false;firma="";try{localStorage.setItem("scarGiocatore",JSON.stringify(io))}catch(e){}lock();ciao()});b.style.cssText=`background:${COL[i]};box-shadow:0 5px 0 #0004`;p.append(b)});
+ p.append(avviso);if(attivo)f.focus()}
+const parole=c=>{const k=el("");k.className="tcard";c.forEach((w,i)=>{if(!i){const h=document.createElement("h2");h.textContent=w;k.append(h,document.createElement("ul"))}else{const l=document.createElement("li");l.textContent=w;k.lastChild.append(l)}});return k};
+const testo=(t,cl)=>{const d=document.createElement("p");d.textContent=t;if(cl)d.className=cl;return d};
+const orologio=()=>{const d=testo("","big tempo");d.setAttribute("role","timer");return d};
+function disegna(){$("squadra").hidden=true;
+ if(!m.squadre){p.innerHTML="";p.append(testo(m.testo));return}
+ if(m.mia==null||!io.nome||cambia)return scelta();
+ p.innerHTML="";const q=$("squadra");q.hidden=false;q.textContent=io.nome+" · "+m.squadre[m.mia]+" (cambia)";q.style.borderColor=COL[m.mia];
+ const V={attesa:()=>[testo(m.testo,"avviso")],
+  tempo:()=>[testo(m.testo,"avviso"),orologio()],
+  io:()=>[testo("Tocca alla tua squadra. Chi descrive?","avviso"),btn("Descrivo io",()=>fai("io"))],
+  via:()=>[testo("Quando parti vedi la carta: falla indovinare senza le 5 parole vietate.","avviso"),btn("Via! "+m.secs+" s",()=>fai("via")),btn("Non sono io",()=>fai("io"),"alt")],
+  carta:()=>{const r=[testo(m.buzz?"Sta descrivendo "+m.team:"Descrivi! Non dire queste parole"),orologio(),parole(m.c)];
+   if(m.buzz){const b=btn("BUZZ!",null,"tondo");b.id="b";b.onpointerdown=buzz;b.onclick=e=>{if(!e.detail)buzz()};return[...r,b]} // onclick: tastiera
+   const ok=btn("Indovinata +1",()=>fai("giusta",{carta:m.id}));ok.id="ok";return[...r,ok,btn("Passa",()=>fai("passa",{carta:m.id}),"alt")]},
+  stop:()=>[testo("✋ Tempo fermo","big small"),testo("Ultimo punto: "+(m.d>0?"+":"−")+Math.abs(m.d)+". Mettetevi d'accordo: decide il telefono principale."),parole(m.c)],
+  pronto:()=>[testo(m.testo,"avviso"),m.io?testo("✅ Sei tu! Si parte quando tutti sono pronti."):"",btn(m.io?"Annulla":m.label,()=>fai("pronto"),m.io?"alt":"")],
+  parola:()=>[testo("La tua parola è"),testo(m.parola,"word"),orologio()],
+  disegna:()=>[orologio(),...tieni("Tieni premuto per rivederla",()=>m.parola),btn("Indovinato!",()=>fai("indovinato"))],
+  dado:()=>[testo("Bravi! Tocca a voi tirare","avviso"),btn("🎲 Tira il dado",()=>fai("dado"))]};
+ p.append(...(V[m.t]||V.attesa)());
+ if(m.contesta)p.append(btn("✋ Contesta l'ultimo punto ("+(m.contesta>0?"+":"−")+Math.abs(m.contesta)+")",()=>fai("contesta"),"alt"))}
+$("squadra").onclick=()=>{cambia=!cambia;disegna()};
+function buzz(){const ora=Date.now();if(ora-ultimo<800||ora<fermo)return;ultimo=ora;fai("buzz",{carta:m.id});
+ suona();document.body.classList.add("on");clearTimeout(flash);flash=setTimeout(()=>document.body.classList.remove("on"),700)}
+function tempo(){const ora=Date.now(),o=p.querySelector(".tempo"),b=$("b");
+ if(o){const n=Math.max(0,Math.ceil((scade-ora)/1000));if(o.textContent!==String(n)){o.textContent=n;o.classList.toggle("poco",n<=10)}}
+ // pulsante grigio finché il telefono principale non accetta altri BUZZ
+ if(b){const ms=Math.max(0,fermo-ora);conta=ms>1000||conta&&ms>0;b.classList.toggle("fermo",ms>0);const t=conta?String(Math.ceil(ms/1000)):"BUZZ!";if(b.textContent!==t)b.textContent=t}
+ // se il telefono principale sparisce la carta non resta in vista oltre il turno
+ if(m&&["carta","parola","disegna"].includes(m.t)&&ora>scade+2000){m={...m,t:"attesa",testo:"In attesa del telefono principale…",contesta:0};firma="";disegna()}}
+setInterval(tempo,100);

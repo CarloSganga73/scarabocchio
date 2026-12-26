@@ -58,4 +58,12 @@ button.buzz{min-height:78px;font:400 1.9rem Lilita,system-ui;background:linear-g
 .game i{font-size:2rem;font-style:normal}.game b{display:block;font:400 1.35rem Lilita,system-ui}.game small{font-weight:400;font-size:.88rem}
 .big.small{font-size:2rem}.bomb{font-size:5rem;line-height:1.2;transition:transform .12s}.bomb.p{transform:scale(1.25)}
 .qr{background:#fff;width:190px;margin:auto}.qr svg{width:100%;height:auto;display:block}
+#telefoni{display:flex;flex-direction:column;gap:10px}
+.chi{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;text-align:left}.chi li{border-left:6px solid #b4a8ea;padding:4px 10px;background:#ece7ff;border-radius:8px;overflow-wrap:anywhere}
+/* telefono di un giocatore */
+.gioca main{min-height:100vh;justify-content:center}.gioca.on{background:#e11d48}#st{text-align:center;font-weight:700}#st:empty{display:none}
+#squadra{min-height:44px;border-left:8px solid}
+.avviso{font-size:1.3rem;font-weight:700}.poco{color:#e11d48}
+button.tondo{align-self:center;width:min(62vw,38vh);aspect-ratio:1;border-radius:50%;border:12px solid #0002;background:radial-gradient(circle at 35% 30%,#ff7b7b,#e11d2e 55%,#8f0d18);font:400 min(12vw,3.6rem) Lilita,system-ui;box-shadow:0 14px 0 #5c0710;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button.tondo:active{transform:translateY(12px);box-shadow:0 2px 0 #5c0710}button.tondo.fermo{filter:grayscale(1) brightness(.75);transform:translateY(12px);box-shadow:0 2px 0 #333}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

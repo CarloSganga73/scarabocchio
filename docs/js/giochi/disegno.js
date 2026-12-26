@@ -1,50 +1,64 @@
-// Disegno e Mimo: tabellone, dado, parole
-import {S,save,render} from "../stato.js";
+// Disegno e Mimo: tabellone, dado, parole. La parola può arrivare ai telefoni di chi disegna
+import {S,occupato,save,render,setOccupato} from "../stato.js";
 import {CAT,W} from "../dati.js";
-import {$,COL,btn,confetti,el,lock,name,ring,wait} from "../ui.js";
-import {dado,evviva,salto,swoosh,vittoria} from "../suoni.js";
-const PATH="TPOADPTOAPODTAPOADTPOADOPTADOT".split("");
+import {$,btn,confetti,el,esc,lock,name,ring,startTimer,stopTimer,tieni} from "../ui.js";
+import {dado,evviva,salto,swoosh,tock,vittoria} from "../suoni.js";
+import {PATH,cubo,tabellone,tiro} from "../tabellone.js";
+import {invia,registra,telefono,telefoniDi} from "../telefoni.js";
+const mimo=()=>S.mode==="M";
 const cat=()=>PATH[S.teams[S.turn].pos];
 function pick(c){if(c==="T"){const k="POAD";c=k[Math.random()*4|0]}
  let free=W[c].filter(w=>!S.used.includes(w));
  if(!free.length){S.used=S.used.filter(w=>!W[c].includes(w));free=W[c]}
  const w=free[Math.random()*free.length|0];S.used.push(w);S.sub=c;return w}
-const ICON={P:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-9 15-9 16 0"/>',O:'<path d="M5 8h11v6a5.5 5.5 0 0 1-11 0zM16 9h2a2.5 2.5 0 0 1 0 5h-2M8 4v1M13 3v2"/>',A:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',D:'<path d="m12 3 2.8 5.8 6.2.8-4.6 4.3 1.2 6.1-5.6-3.1-5.6 3.1 1.2-6.1L3 9.6 9.2 8.8z"/>',T:'<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-8 12-8 12 0M15 14c4-1 7 1 7 5"/>'};
-let cells=[],pawns=[];
-export function board(){const b=$("board");
- if(!cells.length)PATH.forEach((c,i)=>{const d=document.createElement("div");d.className="sq";d.style.backgroundColor=`var(--${c})`;
-  d.style.gridRow=(i/6|0)+1;d.style.gridColumn=(i/6|0)%2?6-i%6:i%6+1;d.title=CAT[c];
-  d.innerHTML=`<svg viewBox="0 0 24 24">${ICON[c]}</svg><span>${i===29?"FINE":i+1}</span>`;b.append(d);cells.push(d)});
- cells.forEach((d,i)=>d.classList.toggle("now",!!S&&S.teams[S.turn].pos===i));
- const n=S?S.teams.length:0;while(pawns.length>n)pawns.pop().remove();
- for(let i=0;i<n;i++){if(!pawns[i]){const p=document.createElement("span");p.className="pawn";p.style.background=COL[i];p.textContent=i+1;b.append(p);pawns[i]=p}place(i,S.teams[i].pos)}}
-function place(i,pos){const c=cells[pos];pawns[i].style.transform=`translate(${c.offsetLeft+(i%2)*(c.offsetWidth-24)}px,${c.offsetTop+(i>1?c.offsetHeight-24:-6)}px)`}
-addEventListener("resize",()=>{if(S?.teams&&!$("wrap").hidden)S.teams.forEach((t,i)=>place(i,t.pos))});
-const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-const FACE=["","rotateY(0deg)","rotateY(90deg)","rotateX(90deg)","rotateX(-90deg)","rotateY(-90deg)","rotateY(180deg)"];
-const ROT={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};
-function die(){const s=el("");s.className="scene";const c=document.createElement("div");c.className="cube";
- for(let v=1;v<7;v++){const f=document.createElement("div");f.className="face";f.style.transform=FACE[v]+" translateZ(48px)";
-  for(let k=0;k<9;k++){const x=document.createElement("span");x.style.display="grid";if(PIPS[v].includes(k))x.innerHTML="<i></i>";f.append(x)}c.append(f)}
- s.append(c);return s}
-export function disegno(p){const M=S.mode==="M";
+export const board=()=>tabellone($("board"),S?S.teams.map(t=>t.pos):[],S?S.turn:-1);
+// chi disegna in questo turno: una squadra, oppure tutte nelle caselle "tutti giocano"
+const inGara=()=>cat()==="T"?S.teams.map((_,i)=>i):[S.turn];
+// il telefono che si è fatto avanti per la squadra i, se è ancora collegato
+const artista=i=>{const t=telefono(S.pronti?.[i]);return t&&t.sq===i?t:null};
+const conTelefoni=()=>!S.senza&&inGara().every(i=>telefoniDi(i).length);
+const passa=(fase,ms)=>{S.phase=fase;S.end=Date.now()+ms;save();render()};
+function pronto(t){if(S.phase!=="word"||!conTelefoni()||!inGara().includes(t.sq))return;
+ const a=artista(t.sq);if(a&&a.id!==t.id)return;
+ S.pronti={...S.pronti,[t.sq]:a?null:t.id};
+ if(inGara().every(artista)){lock();passa("conto",3000)}else{save();render()}}
+// il primo che lo dice ferma il tempo; il telefono principale conferma o fa ripartire
+function indovinato(t){const resta=S.end-Date.now();if(S.phase!=="draw"||resta<=0||artista(t.sq)?.id!==t.id||!inGara().includes(t.sq))return;
+ S.resta=resta;S.proposta=t.sq;S.early=true;S.phase="judge";save();render()}
+async function tira(){if(S.phase!=="roll"||occupato)return;setOccupato(true);$("reset").disabled=true;document.querySelectorAll("#panel button").forEach(b=>b.disabled=true);
+ const v=1+(Math.random()*6|0),i=S.turn,t=S.teams[i],da=t.pos;
+ // posizione salvata subito: se chiudi durante l'animazione non si perde
+ t.pos=Math.min(29,da+v);S.rolled=v;S.tiro={n:(S.tiro?.n||0)+1,i,v,da,a:t.pos};newWord();save();invia();
+ await tiro(document.querySelector("#panel .scene"),i,da,t.pos,v,{dado,salto});
+ setOccupato(false);$("reset").disabled=false;render()}
+// conto alla rovescia in grande, poi la fase dopo
+function conta(p,testo,poi){const n=el("");n.className="big";n.setAttribute("role","timer");p.append(el(`<p>${testo}</p>`),n);let ultimo;
+ const t=()=>{const s=Math.max(0,Math.ceil((S.end-Date.now())/1000));if(s!==ultimo&&s){tock();n.textContent=s}ultimo=s;if(!s){stopTimer();poi()}};startTimer(t,100);t()}
+export function disegno(p){const M=mimo();
  const c=cat(),tag=`<span class="tag" style="background:var(--${c})">${CAT[c]}</span>`;
  if(S.phase==="word"){
   p.append(el(`<p>Turno di ${name(S.turn)}</p>`),el(tag));
   if(c==="T")p.append(el(`<p class="mut">Un ${M?"mimo":"disegnatore"} per squadra, stessa parola. Categoria: ${CAT[S.sub]}.</p>`));
+  if(conTelefoni()){
+   p.append(el(`<p>Chi ${M?"mima":"disegna"} tocca «${M?"Mimo":"Disegno"} io» sul suo telefono.</p>`),
+    el(`<ul class="chi">${inGara().map(i=>`<li>${name(i)} ${artista(i)?"✅ "+esc(artista(i).nome):"in attesa…"}</li>`).join("")}</ul>`),
+    btn("Continua senza telefoni",()=>{S.senza=true;save();render()},"alt"));return}
   p.append(el(`<p class="mut">Passa il telefono a chi ${M?"mima":"disegna"}. Tieni premuto per vedere la parola.</p>`));
-  const w=el("•••••");w.className="word";const h=btn("Tieni premuto per vedere",null);h.id="hold";
-  const show=v=>w.textContent=v?S.word:"•••••";
-  h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);show(1)};h.onpointerup=h.onpointercancel=()=>show(0);
-  h.onkeydown=e=>{if(e.key===" "||e.key==="Enter")show(1)};h.onkeyup=()=>show(0);h.oncontextmenu=e=>e.preventDefault();
   const r=el("");r.className="row";
   r.append(btn("Cambia parola",()=>{swoosh();S.word=pick(c==="T"?S.sub:c);save();render()},"alt"),
-   btn("Via! "+S.secs+" s",()=>{S.phase="draw";S.end=Date.now()+S.secs*1000;lock();save();render()}));
-  p.append(w,h,r);
+   btn("Via! "+S.secs+" s",()=>{S.pronti={};lock();passa("draw",S.secs*1000)}));
+  p.append(...tieni("Tieni premuto per vedere",()=>S.word),r);
+ }else if(S.phase==="conto"){conta(p,"Pronti? La parola sta per comparire sui telefoni.",()=>passa("leggi",5000));
+ }else if(S.phase==="leggi"){conta(p,`Chi ${M?"mima":"disegna"} legge la parola…`,()=>passa("draw",S.secs*1000));
  }else if(S.phase==="draw"){
-  p.append(el(`<p>Sta ${M?"mimando":"disegnando"} ${name(S.turn)}</p>`),el(tag));
+  p.append(el(`<p>Sta ${M?"mimando":"disegnando"} ${c==="T"?"<strong>una persona per squadra</strong>":name(S.turn)}</p>`),el(tag));
   ring(p,()=>{S.phase="judge";save();render()});
+  // telefono caduto a metà turno: la parola si può rileggere da qui
+  if(Object.keys(S.pronti||{}).length&&!inGara().every(artista))p.append(el(`<p class="mut">Un telefono si è scollegato: la parola si può rileggere qui.</p>`),...tieni("Tieni premuto per vedere",()=>S.word));
   p.append(btn("Indovinata!",()=>{S.phase="judge";S.early=true;save();render()}));
+ }else if(S.phase==="judge"&&S.proposta!=null){
+  p.append(el(`<p class="big small">✋ Tempo fermo</p><p>${name(S.proposta)} dice di aver indovinato.</p>`),btn("Confermo: indovinata",()=>won(S.proposta)),
+   btn("Non vale: il tempo riparte",()=>{S.proposta=null;S.early=false;passa("draw",S.resta)},"alt"));
  }else if(S.phase==="judge"){
   p.append(el(`<p>${S.early?"Stop al tempo":"Tempo scaduto"}. La parola era</p>`));
   const w=el("");w.className="word";w.textContent=S.word;p.append(w);
@@ -52,19 +66,29 @@ export function disegno(p){const M=S.mode==="M";
    S.teams.forEach((t,i)=>p.append(btn(t.name,()=>won(i))));p.append(btn("Nessuno",lost,"alt"));
   }else p.append(btn("Indovinata",()=>won(S.turn)),btn("Non indovinata",lost,"alt"));
  }else if(S.phase==="roll"){
-  p.append(el(`<p>Bravi! ${name(S.turn)} tira il dado</p>`));
-  const d=die();
-  const b=btn("Tira il dado",async()=>{b.disabled=true;$("reset").disabled=true;const v=1+(Math.random()*6|0),i=S.turn,t=S.teams[i],from=t.pos;
-   const [x,y]=ROT[v];d.firstChild.style.transform=`rotateX(${720+x}deg) rotateY(${720+y}deg)`;dado();
-   // posizione salvata subito: se chiudi durante l'animazione non si perde
-   t.pos=Math.min(29,from+v);S.rolled=v;newWord();save();await wait(1500);
-   for(let k=from+1;k<=t.pos;k++){place(i,k);salto(k-from-1);await wait(280)}
-   await wait(400);$("reset").disabled=false;render()});
-  p.append(d,b);
+  p.append(el(`<p>Bravi! ${name(S.turn)} tira il dado</p>`),cubo(),btn("Tira il dado",tira));
  }else{p.append(el(`<p class="big">🏆</p><p class="big">Vittoria!</p><p>Ha vinto ${name(S.turn)}</p>`));setTimeout(()=>{confetti(220);vittoria()},50)}
 }
-export function newWord(){S.phase="word";S.early=false;S.word=pick(cat())}
+export function newWord(){S.phase="word";S.early=false;S.proposta=null;S.pronti={};S.senza=false;S.word=pick(cat())}
 function won(i){confetti(70);const at=S.teams[i].pos===29&&cat()==="T";if(!at)evviva();
  // Vince chi è già sull'ultima casella e indovina
- S.turn=i;if(at)S.phase="end";else if(S.teams[i].pos===29)newWord();else S.phase="roll";save();render()}
-function lost(){S.turn=(S.turn+1)%S.teams.length;newWord();save();render()}
+ S.detta=S.word;S.proposta=null;S.turn=i;if(at)S.phase="end";else if(S.teams[i].pos===29)newWord();else S.phase="roll";save();render()}
+function lost(){S.detta=S.word;S.turn=(S.turn+1)%S.teams.length;newWord();save();render()}
+const resta=()=>Math.max(0,S.end-Date.now());
+function vista(t){const mio=inGara().includes(t.sq),a=artista(t.sq),io=a?.id===t.id,di=S.teams[S.turn].name,fa=mimo()?"mima":"disegna";
+ if(occupato)return{t:"attesa",testo:"🎲 "+di+" avanza sul tabellone"};
+ switch(S.phase){
+ case"word":if(!mio)return{t:"attesa",testo:"Tocca a "+di};
+  if(!conTelefoni())return{t:"attesa",testo:"In questo turno si gioca dal telefono principale."};
+  return a&&!io?{t:"attesa",testo:a.nome+" "+fa+" per la tua squadra"}:{t:"pronto",io,testo:cat()==="T"?"Tutti giocano: una persona per squadra":"Tocca alla tua squadra",label:mimo()?"Mimo io":"Disegno io"};
+ case"conto":return{t:"tempo",testo:io?"Preparati: arriva la parola":"Pronti…",left:resta()};
+ case"leggi":return io?{t:"parola",parola:S.word,left:resta()}:{t:"tempo",testo:"Chi "+fa+" legge la parola…",left:resta()};
+ case"draw":return io?{t:"disegna",parola:S.word,left:resta()}:{t:"tempo",testo:mio?"Indovinate!":"Tocca a "+di,left:resta()};
+ case"judge":return{t:"attesa",testo:S.proposta!=null?"✋ "+S.teams[S.proposta].name+" dice di aver indovinato":"Tempo finito: si decide dal telefono principale"};
+ case"roll":return t.sq===S.turn?{t:"dado"}:{t:"attesa",testo:di+" tira il dado"};
+ default:return{t:"attesa",testo:"🏆 Ha vinto "+di}}}
+// parola: solo quella del turno finito
+function pubblico(){const finita=S.phase==="judge"&&S.proposta==null;
+ return{fase:occupato?"tiro":S.phase,turno:S.turn,posizioni:S.teams.map(t=>t.pos),cat:cat(),tutti:cat()==="T",secs:S.secs,left:["conto","leggi","draw"].includes(S.phase)?resta():0,
+  parola:finita?S.word:["word","roll","end"].includes(S.phase)?S.detta||"":"",proposta:S.proposta,tiro:S.tiro}}
+registra("DM",{vista,pubblico,azione(t,d){if(d.tipo==="pronto")pronto(t);else if(d.tipo==="indovinato")indovinato(t);else if(d.tipo==="dado"&&t.sq===S.turn)tira()}});

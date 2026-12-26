@@ -1,49 +1,74 @@
-// Parole vietate, con il buzzer dell'avversario su un altro telefono
+// Parole vietate. Con i telefoni: chi descrive ha la carta, gli avversari la carta e il BUZZ, i compagni solo il tempo
 import {S,save,render} from "../stato.js";
 import {CARDS} from "../dati.js";
-import {$,COL,btn,confetti,el,lock,name,ring} from "../ui.js";
+import {COL,btn,confetti,el,esc,lock,name,ring} from "../ui.js";
 import {buzz,melodia,swoosh,vittoria} from "../suoni.js";
-import {collega,nuovaStanza} from "../rete.js";
+import {registra,telefono} from "../telefoni.js";
 function card(){let free=CARDS.map((c,i)=>i).filter(i=>!S.used.includes(i));if(!free.length){S.used=[];free=CARDS.map((c,i)=>i)}
  S.card=free[Math.random()*free.length|0];S.used.push(S.card)}
+const resta=()=>Math.max(0,S.end-Date.now());
+// il telefono di chi descrive, se è ancora collegato e in quella squadra
+const descrive=()=>{const t=telefono(S.chi);return t&&t.sq===S.turn?t:null};
+function via(){if(S.phase!=="tready")return;S.phase="tplay";S.end=Date.now()+S.secs*1000;S.delta=0;S.pausa=0;S.ultima=null;S.mostra=false;card();lock();save();render()}
 // dopo un BUZZ gli altri non valgono per 3 s (due avversari che premono di seguito),
 // dopo ogni altro cambio di carta per 1 s (tocco in ritardo sulla carta di prima)
 const PAUSA_BUZZ=3000,PAUSA_CARTA=1000;
 const inPausa=()=>Math.max(0,(S.pausa||0)-Date.now());
-function segna(d,suono){const ora=Date.now();if(S?.phase!=="tplay"||ora>=S.end||d<0&&inPausa())return;
- S.teams[S.turn].score+=d;S.delta+=d;S.pausa=Math.max(S.pausa||0,ora+(d<0?PAUSA_BUZZ:PAUSA_CARTA));suono();card();save();render()}
+function segna(d,suono){if(S.phase!=="tplay"||!resta()||d<0&&inPausa())return;
+ // ultimo punto dato: è quello che si può contestare
+ if(d)S.ultima={card:S.card,d};
+ S.teams[S.turn].score+=d;S.delta+=d;S.pausa=Math.max(S.pausa||0,Date.now()+(d<0?PAUSA_BUZZ:PAUSA_CARTA));suono();card();save();render()}
+const giusta=()=>segna(1,()=>melodia([[988,.08],[1319,.18]],"triangle")),salta=()=>segna(0,swoosh),errore=()=>segna(-1,buzz);
+// la contestazione ferma il tempo e copre la carta in gioco; ogni punto si contesta una volta sola
+const contestabile=()=>!!S.ultima&&(S.phase==="tend"||S.phase==="tplay"&&resta()>0);
+function contesta(){if(!contestabile())return;S.resta=S.phase==="tplay"?resta():0;S.attesa=inPausa();S.phase="tstop";swoosh();save();render()}
+function risolvi(annulla){if(S.phase!=="tstop")return;
+ if(annulla){S.teams[S.turn].score-=S.ultima.d;S.delta-=S.ultima.d}
+ S.ultima=null;if(S.resta>0){S.end=Date.now()+S.resta;S.pausa=Date.now()+S.attesa;S.phase="tplay"}else S.phase="tend";save();render()}
+const punto=d=>d>0?"+"+d:"−"+-d;
+const carta=c=>{const k=el(`<h2>${c[0]}</h2><ul>${c.slice(1).map(w=>`<li>${w}</li>`).join("")}</ul>`);k.className="tcard";return k};
+const tastoContesta=()=>btn("✋ Contesta l'ultimo punto ("+punto(S.ultima.d)+")",contesta,"alt");
 export function taboo(p){
  const sc=el("");sc.className="row";S.teams.forEach((t,i)=>{const d=el("");d.className="score"+(i===S.turn?" on":"");d.style.background=COL[i];const n=document.createElement("small");n.textContent=t.name;const v=document.createElement("b");v.textContent=t.score;d.append(n,v);sc.append(d)});p.append(sc);
+ const chi=descrive();
  if(S.phase==="tready"){p.append(el(`<p>Tocca a ${name(S.turn)}. Si arriva a ${S.goal} punti.</p>`),
-   el(`<p class="mut">Il telefono va a chi descrive. Un avversario guarda la carta e controlla le parole vietate. Niente gesti, suoni o parti delle parole.</p>`),
-   btn("Via! "+S.secs+" s",()=>{S.phase="tplay";S.end=Date.now()+S.secs*1000;S.delta=0;S.pausa=0;card();lock();save();render()}));
+   el(chi?`<p>✅ Descrive <b>${esc(chi.nome)}</b>, con la carta sul suo telefono.</p>`:`<p class="mut">Il telefono va a chi descrive. Un avversario guarda la carta e controlla le parole vietate. Niente gesti, suoni o parti delle parole.</p>`),
+   btn("Via! "+S.secs+" s",via));
  }else if(S.phase==="tplay"){
-  const c=CARDS[S.card];ring(p,()=>{S.phase="tend";save();render()}).classList.add("small");
-  const k=el(`<h2>${c[0]}</h2><ul>${c.slice(1).map(w=>`<li>${w}</li>`).join("")}</ul>`);k.className="tcard";p.append(k);
-  const ok=btn("Indovinata +1",()=>segna(1,()=>melodia([[988,.08],[1319,.18]],"triangle")));ok.id="ok";const r=el("");r.className="row";
-  const bz=btn("",()=>segna(-1,buzz),"buzz");let conta=false;
-  r.append(btn("Passa",()=>segna(0,swoosh),"alt"));p.append(bz,ok,r);
+  ring(p,()=>{S.phase="tend";save();render()}).classList.add("small");
+  if(chi&&!S.mostra)p.append(el(`<p>La carta è sul telefono di <b>${esc(chi.nome)}</b></p>`),btn("Mostra la carta qui",()=>{S.mostra=true;save();render()},"alt"));
+  else p.append(carta(CARDS[S.card]));
+  const ok=btn("Indovinata +1",giusta);ok.id="ok";const r=el("");r.className="row";
+  const bz=btn("",errore,"buzz");let conta=false;
+  r.append(btn("Passa",salta,"alt"));p.append(bz,ok,r);if(S.ultima)p.append(tastoContesta());
   (function attesa(){const ms=inPausa();conta=ms>PAUSA_CARTA||conta&&ms>0;bz.disabled=ms>0;bz.textContent=conta?"🚨 "+Math.ceil(ms/1000):"🚨 BUZZ! −1";if(ms&&bz.isConnected)setTimeout(attesa,100)})();
+ }else if(S.phase==="tstop"){
+  p.append(el(`<p class="big small">✋ Tempo fermo</p><p>${S.resta>0?`Restano ${Math.ceil(S.resta/1000)} s. `:""}Mettetevi d'accordo sull'ultimo punto: <b>${punto(S.ultima.d)}</b></p>`),carta(CARDS[S.ultima.card]),
+   btn("Il punto resta",()=>risolvi(false)),btn("Annulla il punto",()=>risolvi(true),"alt"));
  }else if(S.phase==="tend"){p.append(el(`<p class="big">${S.delta>0?"+":""}${S.delta}</p><p>Tempo scaduto per ${name(S.turn)}</p>`),
-   btn("Avanti",()=>{S.turn=(S.turn+1)%S.teams.length;S.phase="tready";
+   btn("Avanti",()=>{S.turn=(S.turn+1)%S.teams.length;S.phase="tready";S.chi=null;S.ultima=null;
     // si chiude solo a giro completo, con un primo posto unico
     const best=Math.max(...S.teams.map(t=>t.score)),top=S.teams.filter(t=>t.score===best);
     if(S.turn===0&&best>=S.goal&&top.length===1){S.turn=S.teams.indexOf(top[0]);S.phase="tover"}save();render()}));
+  if(S.ultima)p.append(tastoContesta());
  }else{p.append(el(`<p class="big">🏆</p><p class="big">Vittoria!</p><p>Ha vinto ${name(S.turn)}</p>`));setTimeout(()=>{confetti(220);vittoria()},50)}
 }
-let rete=null,room="",peer=false;
-try{room=localStorage.getItem("scarRoom")||""}catch(e){}
-export function riconnetti(){if(room)connect()}
-function connect(){if(rete||!window.mqtt)return;
- if(!room){room=nuovaStanza();try{localStorage.setItem("scarRoom",room)}catch(e){}}
- rete=collega(room,["buzz","hello"],{connesso(){rete.dimentica("state");send()},messaggio(k,d){
-  if(k==="hello"){peer=true;send();render();return}
-  // vale solo per la carta in gioco: i doppi tocchi vengono ignorati
-  if(S?.mode==="T"&&d?.id===S.card)segna(-1,buzz)}})}
+const ultima=()=>({c:CARDS[S.ultima.card],d:S.ultima.d});
 // durate, non orari: gli orologi dei telefoni possono essere sbagliati
-export function send(){const on=S?.mode==="T"&&S.phase==="tplay";
- rete?.invia("state",on?{on,id:S.card,c:CARDS[S.card],team:S.teams[S.turn].name,left:S.end-Date.now(),wait:inPausa()}:{on,team:S?.mode==="T"&&S.phase==="tready"?S.teams[S.turn].name:""})}
-export function linkBox(){if(S?.mode!=="T"||S.phase!=="tready")return;const p=$("panel");
- if(!room||!rete){p.append(btn("📱 Collega il buzzer di un avversario",()=>{connect();render()},"alt"));return}
- const url=new URL("buzzer.html#"+room,location.href).href,q=qrcode(0,"M");q.addData(url);q.make();
- const d=el(`<p><b>${peer?"✅ Buzzer collegato":"Inquadra con l'altro telefono"}</b></p><div class="qr">${q.createSvgTag({scalable:true})}</div><p class="mut">Codice stanza: <b>${room}</b></p>`);p.append(d)}
+function vista(t){const mia=t.sq===S.turn,chi=descrive(),io=chi?.id===t.id,di=S.teams[S.turn].name,contesta=contestabile()?S.ultima.d:0;
+ switch(S.phase){
+ case"tready":if(!mia)return{t:"attesa",testo:"Tocca a "+di+". Prepara il BUZZ!"};
+  return io?{t:"via",secs:S.secs}:chi?{t:"attesa",testo:"Descrive "+chi.nome+". Preparatevi a indovinare!"}:{t:"io"};
+ case"tplay":if(mia&&!io)return{t:"tempo",testo:"Indovinate!",left:resta(),contesta};
+  return{t:"carta",buzz:!mia,id:S.card,c:CARDS[S.card],team:di,left:resta(),wait:inPausa(),contesta};
+ case"tstop":return{t:"stop",...ultima()};
+ case"tend":return{t:"attesa",testo:"Tempo scaduto per "+di+": "+(S.delta>0?"+":"")+S.delta,contesta};
+ default:return{t:"attesa",testo:"🏆 Ha vinto "+di}}}
+function pubblico(){return{turno:S.turn,punti:S.teams.map(t=>t.score),traguardo:S.goal,secs:S.secs,left:S.phase==="tplay"?resta():0,delta:S.delta,chi:descrive()?.nome||"",ultima:S.phase==="tstop"?ultima():null}}
+function azione(t,d){const mia=t.sq===S.turn,io=descrive()?.id===t.id;
+ if(d.tipo==="contesta")return contesta();
+ if(S.phase==="tready"&&mia){if(d.tipo==="io"&&(!descrive()||io)){S.chi=io?null:t.id;save();render()}else if(d.tipo==="via"&&io)via();return}
+ // vale solo per la carta in gioco: doppi tocchi e tocchi in ritardo vengono ignorati
+ if(S.phase!=="tplay"||d.carta!==S.card)return;
+ if(d.tipo==="buzz"&&!mia)errore();else if(io&&d.tipo==="giusta")giusta();else if(io&&d.tipo==="passa")salta()}
+registra("T",{vista,pubblico,azione});
