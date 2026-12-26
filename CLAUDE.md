@@ -7,7 +7,8 @@ Sito statico (HTML, CSS, JS senza build), pubblicato con GitHub Pages dalla cart
 - Testi dell'interfaccia in italiano.
 - Non usare marchi (Pictionary, Taboo, ecc.) né grafica o carte di giochi commerciali. Parole e carte sono originali.
 - Il repository è pubblico: niente dati personali o segreti.
-- A ogni modifica dei file in `docs/` alzare la versione della cache in `docs/sw.js` e aggiornare l'elenco dei file.
+- A ogni modifica dei file in `docs/` alzare la versione in `docs/js/versione.js` (si legge nelle pagine) e in `docs/sw.js` (nome della cache), uguali, e aggiornare l'elenco dei file in `sw.js`. Lo controlla la prova `senza_rete`.
+- Un gioco nuovo, o una regola che cambia, va anche in `docs/js/istruzioni.js`.
 - Il gioco a telefono singolo deve continuare a funzionare anche se il collegamento tra telefoni non va.
 - Prima di un push: `python3 tests/test_giochi.py` (con i nomi delle prove per eseguirne solo alcune).
 - I documenti di progetto stanno in `progetto/`, non in `docs/`: tutto ciò che è in `docs/` va online.
@@ -20,17 +21,20 @@ Sito statico (HTML, CSS, JS senza build), pubblicato con GitHub Pages dalla cart
 - `docs/js/`: moduli JavaScript nativi, senza build
   - `main.js` avvio e scelta della schermata; `stato.js` partita in corso (`S`, si sostituisce con `setS`) e `render()`
   - `telefoni.js` telefoni e TV collegati, QR, invio delle viste; ogni gioco si registra con `registra`
-  - `ui.js` pulsanti, timer, coriandoli; `suoni.js`; `rete.js` collegamento MQTT; `dati.js` parole, carte, luoghi, sillabe; `tabellone.js` caselle, pedine, dado
-  - `giochi/`: `squadre.js` (preparazione), `disegno.js` (anche Mimo), `vietate.js`, `intruso.js`, `bomba.js`
+  - `ui.js` pulsanti, timer, coriandoli; `suoni.js`; `rete.js` collegamento MQTT; `dati.js` parole, carte, luoghi, sillabe; `tabellone.js` caselle, pedine, dado; `versione.js`; `istruzioni.js` foglio con le regole di ogni gioco (pulsante "?")
+  - giochi a giocatori singoli: `persone.js` (chi gioca e schermata del principale), `viste.js` (schermate, le stesse sul principale e su `gioca.js`), `indizi.js` (indizi validi e uguali)
+  - `giochi/`: `squadre.js` (preparazione), `disegno.js` (anche Mimo), `vietate.js`, `intruso.js`, `bomba.js`, `numeri.js`, `unico.js`
   - `gioca.js`, `tv.js`: le altre due pagine; `mqtt-mini.js`: client MQTT per la TV, perché `mqtt.min.js` usa sintassi recente
-- La TV ha spesso un browser vecchio: `tv.js`, `mqtt-mini.js`, `rete.js`, `suoni.js`, `tabellone.js`, `dati.js` e `tv.css` evitano la sintassi recente (lo controlla la prova `sintassi_tv`)
+- La TV ha spesso un browser vecchio: `tv.js`, `mqtt-mini.js`, `rete.js`, `suoni.js`, `tabellone.js`, `dati.js`, `versione.js` e `tv.css` evitano la sintassi recente (lo controlla la prova `sintassi_tv`)
 - `docs/sw.js`, `manifest.json`: PWA (rete prima, cache se offline)
 - `docs/mqtt.min.js` (MQTT.js, MIT), `qr.js` (qrcode-generator, MIT), `fonts/` (Lilita One e Fredoka, OFL)
 
 ## Giochi
 - **Disegno / Mimo**: 2-4 squadre, 30 caselle, categorie P, O, A, D, T (tutti giocano). Se si indovina si tira il dado e si continua, altrimenti passa il turno. Sulla casella finale vince chi indovina ancora. La parola si vede tenendo premuto. Turni di 30, 60 o 90 s.
 - **Parole vietate**: parola con 5 vietate. Indovinata +1, BUZZ -1, Passa 0. Traguardo 10, 20 o 30 punti; si decide a giro completo, con un primo posto unico.
-- **L'intruso**: 3-12 giocatori, ruolo mostrato tenendo premuto, timer di 4-10 minuti, voto e rivelazione.
+- **Numeri in silenzio**: 2-6 giocatori, tutti insieme. Carte da 1 a 100, tante a testa quanto il livello, da calare in ordine senza parlare. Fuori ordine: una vita in meno e le carte saltate si scartano. Aiuto: se accettano tutti, ognuno scarta la più bassa. Si vince a 12, 10 o 8 livelli (2, 3, 4+ giocatori).
+- **Indizio unico**: 3-7 giocatori, 13 carte, tutti insieme. Uno indovina, gli altri scrivono un indizio (due se si è in tre); quelli uguali spariscono, quelli simili si cancellano a mano. Giusta +1, passata 0, sbagliata si perde anche la carta dopo.
+- **L'intruso**: 3-12 giocatori, ruolo mostrato tenendo premuto (passandosi il telefono, o ognuno sul suo), timer di 4-10 minuti, voto e rivelazione.
 - **La bomba**: sillaba casuale, scoppio tra 20 e 60 s; il ritmo del ticchettio non deve far capire quanto manca.
 
 ## Suoni
@@ -44,9 +48,9 @@ Stanza di 6 caratteri, passata a `gioca.html#CODICE` con un QR. Nessun messaggio
 Topic `scarabocchio-gioco/<STANZA>/`:
 - `hello` (da telefoni e TV): `{id,s,nome,sq}` oppure `{id,s,tv:true,audio,codice}`; `s` cambia a ogni apertura della pagina
 - `via` (last will): `{id,s}`; `chi` (dal principale): chiede a tutti di ripetere `hello`
-- `state` (dal principale, per la TV): fase, squadre, punti, posizioni, tempi. **Mai parole, carte, ruoli o luoghi in gioco**
-- `p/<id>` (dal principale, per un telefono): la vista da mostrare, `{t:"carta"|"disegna"|"attesa"|…}`
-- `azione` (dai telefoni): `{id,tipo}` con `tipo` buzz, giusta, passa, contesta, io, via, pronto, indovinato, dado; per le carte anche `carta`, ignorata se non è quella in gioco
+- `state` (dal principale, per la TV): versione `v`, fase, squadre o giocatori, punti, posizioni, tempi. **Mai parole, carte, indizi, ruoli o luoghi in gioco**
+- `p/<id>` (dal principale, per un telefono): la vista da mostrare, `{t:"carta"|"disegna"|"attesa"|…}`; con `persona:true` è un gioco a giocatori singoli e basta il nome per entrare
+- `azione` (dai telefoni): `{id,tipo}` con `tipo` buzz, giusta, passa, contesta, io, via, pronto, indovinato, dado; Numeri: pronto, cala `{n}`, aiuto, accetta, rifiuta; Indizio unico: indizi `{testi}`, correggi, cambia, cancella `{k}`, mostra, giusta, sbagliata, passo, avanti; L'intruso: visto, vota, rivela; nuova. Per le carte anche `carta`, ignorata se non è quella in gioco
 - I tempi (`left`, `wait`) sono durate in ms, mai orari: gli orologi dei telefoni possono essere sbagliati
 
 La TV aspetta nella stanza `TV<CODICE>` (4 caratteri, mostrati a schermo): il principale le manda `entra` `{stanza}`.
@@ -57,11 +61,16 @@ Regole di gioco legate ai telefoni:
 - Contesta: ferma il tempo, copre la carta in gioco; ogni punto si contesta una volta, decide il principale
 - Disegno e Mimo: quando ogni squadra in gara ha un "Disegno io", 3 s di conto, 5 s di parola, poi il timer. "Indovinato!" ferma il tempo e il principale conferma. Il principale fa da telefono alle squadre che non ne hanno altri; se nessuna in gara ne ha, si gioca come con un telefono solo
 
+Giochi a giocatori singoli (Numeri in silenzio, Indizio unico, L'intruso con i ruoli sui telefoni):
+- `S.giocatori` è l'elenco `{id,nome}`; chi tiene il principale gioca con id `qui`, e se non scrive il nome quel telefono fa solo da tavolo
+- Chi arriva a partita iniziata entra in quella dopo; un telefono scollegato si può togliere, se restano abbastanza giocatori
+- Numeri: due carte calate entro 300 ms si mettono in ordine, così non conta la velocità della rete
+- Indizio unico: chi indovina non riceve né la parola né gli indizi finché gli altri non li mostrano
+
 ## Limiti noti
 - Il broker è pubblico: chi conosce il codice stanza può leggere anche i messaggi privati mentre si gioca.
-- Buzzer provato su telefoni veri con il broker pubblico il 26/12/2026. Telefoni in squadra, disegnatori e TV provati solo in automatico: mancano telefoni e TV veri.
+- Buzzer provato su telefoni veri con il broker pubblico il 26/12/2026. Telefoni in squadra e TV provati dal vero lo stesso giorno. Numeri in silenzio, Indizio unico, ruoli sui telefoni e istruzioni provati solo in automatico.
 
 ## Prossimi passi
-1. Provare telefoni in squadra, disegnatori e TV con apparecchi veri.
-2. Eventuale: ruoli dell'intruso sui telefoni dei giocatori.
-3. Più avanti: server proprio (un container, con Tailscale Funnel o su hotspot con Termux). Non esporre Home Assistant.
+1. Provare Numeri in silenzio, Indizio unico e L'intruso con i ruoli sui telefoni con apparecchi veri.
+2. Più avanti: server proprio (un container, con Tailscale Funnel o su hotspot con Termux). Non esporre Home Assistant.

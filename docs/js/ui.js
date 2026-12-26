@@ -32,4 +32,4 @@ export const title=k=>{const g=GAMES.find(x=>x[0]===k);return el(`<p class="big 
 // schermo acceso durante i turni
 let wake=null;
 export async function lock(){try{wake=await navigator.wakeLock?.request("screen")}catch(e){}}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(S?.phase==="draw"||S?.phase==="tplay"||S?.phase==="tick"||S?.phase==="play"))lock()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(S?.giocatori||S?.phase==="draw"||S?.phase==="tplay"||S?.phase==="tick"||S?.phase==="play"))lock()});

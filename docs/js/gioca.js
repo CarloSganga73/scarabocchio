@@ -2,6 +2,9 @@
 import {codice,collega} from "./rete.js";
 import {$,COL,btn,el,lock,tieni} from "./ui.js";
 import {buzz as suona,vibra} from "./suoni.js";
+import {VISTE} from "./viste.js";
+import {istruzioni} from "./istruzioni.js";
+import {VERSIONE} from "./versione.js";
 const stanza=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,""),s=codice(6),p=$("panel");
 let io={id:"",nome:"",sq:null,stanza},m=null,firma="",scade=0,fermo=0,conta=false,cambia=false,rete=null,ultimo=0,flash;
 try{io={...io,...JSON.parse(localStorage.getItem("scarGiocatore"))}}catch(e){}
@@ -13,6 +16,9 @@ const stato=t=>$("st").textContent=t;
 if(stanza&&window.mqtt){stato("Collegamento…");
  rete=collega(stanza,["chi","p/"+io.id],{addio:{id:io.id,s},connesso(){stato("");ciao()},perso(){stato("Connessione persa, riprovo…")},
   messaggio(k,d){if(k==="chi")return ciao();
+   if(d.scossa>(m?.scossa??d.scossa))vibra([300,100,300]); // vita persa
+   // pagina rimasta aperta da prima di un aggiornamento
+   stato(d.v&&d.v!==VERSIONE?`Questo telefono ha la versione ${VERSIONE}, il principale la ${d.v}: ricarica la pagina.`:"");
    m=d;scade=Date.now()+(d.left||0);fermo=Date.now()+(d.wait||0);conta=false;
    // si ridisegna solo se cambia qualcosa oltre al tempo: chi tiene premuto per leggere non viene interrotto
    const f=JSON.stringify({...d,left:0,wait:0});if(f!==firma){firma=f;disegna()}tempo()}});
@@ -20,17 +26,22 @@ if(stanza&&window.mqtt){stato("Collegamento…");
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)ciao()});
 }else stato(stanza?"Collegamento non disponibile: ricarica la pagina.":"Manca il codice della stanza: inquadra il QR sul telefono principale.");
 addEventListener("hashchange",()=>location.reload());
+function entra(){cambia=false;firma="";try{localStorage.setItem("scarGiocatore",JSON.stringify(io))}catch(e){}lock();ciao()}
 function scelta(){const v=$("nome")?.value??io.nome,attivo=document.activeElement?.id==="nome";p.innerHTML="";
  const f=document.createElement("input");f.id="nome";f.maxLength=16;f.placeholder="Il tuo nome";f.setAttribute("aria-label","Il tuo nome");f.value=v;f.autocomplete="off";
  const avviso=el("");avviso.className="mut";
- p.append(el("<p><b>Come ti chiami?</b></p>"),f,el("<p><b>In che squadra giochi?</b></p>"));
- m.squadre.forEach((n,i)=>{const b=btn(n,()=>{io.nome=f.value.trim();if(!io.nome){avviso.textContent="Prima scrivi il tuo nome.";f.focus();return}
-  io.sq=i;cambia=false;firma="";try{localStorage.setItem("scarGiocatore",JSON.stringify(io))}catch(e){}lock();ciao()});b.style.cssText=`background:${COL[i]};box-shadow:0 5px 0 #0004`;p.append(b)});
+ p.append(el("<p><b>Come ti chiami?</b></p>"),f);
+ if(m.persona)p.append(btn("Entra",()=>{io.nome=f.value.trim();if(io.nome)entra();else{avviso.textContent="Prima scrivi il tuo nome.";f.focus()}}));
+ else p.append(el("<p><b>In che squadra giochi?</b></p>"));
+ (m.squadre||[]).forEach((n,i)=>{const b=btn(n,()=>{io.nome=f.value.trim();if(!io.nome){avviso.textContent="Prima scrivi il tuo nome.";f.focus();return}
+  io.sq=i;entra()});b.style.cssText=`background:${COL[i]};box-shadow:0 5px 0 #0004`;p.append(b)});
  p.append(avviso);if(attivo)f.focus()}
 const parole=c=>{const k=el("");k.className="tcard";c.forEach((w,i)=>{if(!i){const h=document.createElement("h2");h.textContent=w;k.append(h,document.createElement("ul"))}else{const l=document.createElement("li");l.textContent=w;k.lastChild.append(l)}});return k};
 const testo=(t,cl)=>{const d=document.createElement("p");d.textContent=t;if(cl)d.className=cl;return d};
 const orologio=()=>{const d=testo("","big tempo");d.setAttribute("role","timer");return d};
 function disegna(){$("squadra").hidden=true;
+ if(m.persona){if(!io.nome||cambia)return scelta();
+  p.innerHTML="";const q=$("squadra");q.hidden=false;q.textContent=io.nome+" (cambia)";q.style.borderColor="#ffd23f";p.append(...VISTE[m.t](m,fai));return}
  if(!m.squadre){p.innerHTML="";p.append(testo(m.testo));return}
  if(m.mia==null||!io.nome||cambia)return scelta();
  p.innerHTML="";const q=$("squadra");q.hidden=false;q.textContent=io.nome+" · "+m.squadre[m.mia]+" (cambia)";q.style.borderColor=COL[m.mia];
@@ -52,9 +63,10 @@ $("squadra").onclick=()=>{cambia=!cambia;disegna()};
 function buzz(){const ora=Date.now();if(ora-ultimo<800||ora<fermo)return;ultimo=ora;fai("buzz",{carta:m.id});
  suona();document.body.classList.add("on");clearTimeout(flash);flash=setTimeout(()=>document.body.classList.remove("on"),700)}
 function tempo(){const ora=Date.now(),o=p.querySelector(".tempo"),b=$("b");
- if(o){const n=Math.max(0,Math.ceil((scade-ora)/1000));if(o.textContent!==String(n)){o.textContent=n;o.classList.toggle("poco",n<=10)}}
+ if(o){const n=Math.max(0,Math.ceil((scade-ora)/1000));const x=m?.gioco==="I"?(n/60|0)+":"+String(n%60).padStart(2,"0"):String(n);if(o.textContent!==x){o.textContent=x;o.classList.toggle("poco",n<=10)}}
  // pulsante grigio finché il telefono principale non accetta altri BUZZ
  if(b){const ms=Math.max(0,fermo-ora);conta=ms>1000||conta&&ms>0;b.classList.toggle("fermo",ms>0);const t=conta?String(Math.ceil(ms/1000)):"BUZZ!";if(b.textContent!==t)b.textContent=t}
  // se il telefono principale sparisce la carta non resta in vista oltre il turno
  if(m&&["carta","parola","disegna"].includes(m.t)&&ora>scade+2000){m={...m,t:"attesa",testo:"In attesa del telefono principale…",contesta:0};firma="";disegna()}}
 setInterval(tempo,100);
+$("aiuto").onclick=()=>istruzioni(m?.gioco);$("versione").textContent="Versione "+VERSIONE;

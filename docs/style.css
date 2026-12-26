@@ -63,6 +63,14 @@ button.buzz{min-height:78px;font:400 1.9rem Lilita,system-ui;background:linear-g
 /* telefono di un giocatore */
 .gioca main{min-height:100vh;justify-content:center}.gioca.on{background:#e11d48}#st{text-align:center;font-weight:700}#st:empty{display:none}
 #squadra{min-height:44px;border-left:8px solid}
+header{position:relative}#aiuto{position:absolute;right:0;top:0;width:44px;min-height:44px;padding:0;border-radius:50%;z-index:3}.gioca main{position:relative;padding-top:68px}.gioca #aiuto{right:16px;top:14px}
+#versione{text-align:center;color:var(--mut);font-size:.8rem}
+#foglio{position:fixed;inset:0;overflow:auto;padding:16px;background:#17123acc;z-index:10}#foglio .card{max-width:460px;margin:auto}
+.scheda{text-align:left;display:flex;flex-direction:column;gap:10px}.scheda h2{margin:0;font:400 1.8rem Lilita,system-ui}.scheda ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+/* giochi a giocatori singoli */
+.mano{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.mano span{min-width:54px;padding:12px 8px;border-radius:12px;background:#fff;border:3px solid #241a52;font:400 1.6rem Lilita,system-ui}
+.pila{color:#e11d48}.evento{padding:8px 12px;border-radius:12px;background:#ece7ff}.evento.male{background:#ffe1e8;color:#a3134f}.evento.male:empty{display:none}
+button.indizio{font-size:1.3rem}button.via{text-decoration:line-through;opacity:.5}
 #codiceTv{text-transform:uppercase;text-align:center}
 .avviso{font-size:1.3rem;font-weight:700}.poco{color:#e11d48}
 button.tondo{align-self:center;width:min(62vw,38vh);aspect-ratio:1;border-radius:50%;border:12px solid #0002;background:radial-gradient(circle at 35% 30%,#ff7b7b,#e11d2e 55%,#8f0d18);font:400 min(12vw,3.6rem) Lilita,system-ui;box-shadow:0 14px 0 #5c0710;touch-action:manipulation;user-select:none;-webkit-user-select:none}

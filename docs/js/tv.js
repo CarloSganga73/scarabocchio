@@ -4,6 +4,7 @@ import {CAT,COL,GAMES} from "./dati.js";
 import {codice,collega} from "./rete.js";
 import {apri,buzz,dado,evviva,gong,metro,salto,stopMetro,vittoria} from "./suoni.js";
 import {cubo,tabellone,tiro} from "./tabellone.js";
+import {VERSIONE} from "./versione.js";
 const $=i=>document.getElementById(i),s=codice(6);
 let io={id:codice(10),codice:codice(4),stanza:""},rete=null,d=null,firma="",scade=0,audio=false,anima=false,ultimoTiro=null,suonato=0;
 try{Object.assign(io,JSON.parse(localStorage.getItem("scarTV")))}catch(e){}
@@ -33,15 +34,18 @@ const lato=nodi=>{const x=$("lato");x.innerHTML="";nodi.forEach(n=>{if(n)x.appen
 const nome=i=>d.squadre[i]?d.squadre[i].nome:"";
 function squadre(punti){const u=el("ul","squadre");d.squadre.forEach((q,i)=>{const l=el("li",i===d.turno&&d.fase!=="prepara"?"on":"");l.style.background=COL[i];
  const t=el("div");t.append(el("b","",q.nome),el("small","",q.telefoni.join(", ")));l.append(t);if(punti)l.append(el("strong","",punti[i]));u.append(l)});return u}
+// giochi a giocatori singoli: nomi, ed eventuale dettaglio
+function persone(l){const u=el("ul","persone");l.forEach(x=>{const e=el("li","",x.nome);if(x.nota)e.append(el("small","",x.nota));u.append(e)});return u}
+const cuori=(s,n)=>n>0?s.repeat(n):"–";
 const orologio=()=>d.left?el("div","tempo"):null;
 function carta(c){const k=el("div","tcard");k.append(el("h2","",c[0]));const u=el("ul");c.slice(1).forEach(w=>u.append(el("li","",w)));k.append(u);return k}
-const invito=()=>{const x=el("div","invito");x.append(qr(pagina("gioca.html",d.stanza)),el("p","","Inquadra per entrare in una squadra"));return x};
+const invito=()=>{const x=el("div","invito");x.append(qr(pagina("gioca.html",d.stanza)),el("p","",d.persone?"Inquadra per giocare":"Inquadra per entrare in una squadra"));return x};
 function parolaFinita(){if(!d.parola)return null;const x=el("div");x.append(el("p","mut","La parola era"),el("p","word",d.parola));return x}
 function disegna(prima){const tav=d.gioco==="D"||d.gioco==="M",inizio=!d.gioco||d.fase==="menu"||d.fase==="prepara",g=GAMES.find(x=>x[0]===d.gioco);
  $("abbina").hidden=true;$("wrap").hidden=!(tav&&!inizio);$("grande").hidden=tav&&!inizio;$("lato").hidden=!(tav&&!inizio);$("titolo").textContent=g?g[1]+" "+g[2]:"Scarabocchio";
  const G=$("grande");G.innerHTML="";const metti=(...n)=>n.forEach(x=>{if(x)G.append(x)}),cambiata=!prima||prima.fase!==d.fase;
  if(!d.gioco)return metti(el("p","msg","📺 TV collegata"),el("p","mut","Scegliete un gioco dal telefono principale"));
- if(d.fase==="prepara")return metti(...(d.squadre.length?[invito(),squadre()]:[el("p","msg","Si comincia dal telefono principale")]));
+ if(d.fase==="prepara")return metti(...(d.persone&&d.gioco!=="I"||d.persone&&d.persone.length?[invito(),persone(d.persone.map(n=>({nome:n})))]:d.squadre.length?[invito(),squadre()]:[el("p","msg","Si comincia dal telefono principale")]));
  if(tav){tabellone($("board"),d.posizioni,d.turno);const M=d.gioco==="M",chi=d.tutti?"Tutti giocano":"Tocca a "+nome(d.turno),k=d.tutti&&CAT[d.sub]?d.sub:d.cat,tag=el("p","tag",CAT[k]);tag.style.background="var(--"+k+")";
   if(d.fase==="end"){lato([el("p","enorme","🏆"),el("p","msg","Ha vinto "+nome(d.turno)+"!"),parolaFinita()]);if(cambiata&&audio)vittoria();return}
   const testi={word:chi,conto:"Pronti?",leggi:"Chi "+(M?"mima":"disegna")+" legge la parola…",draw:d.tutti?"Tutti giocano!":"Sta "+(M?"mimando ":"disegnando ")+nome(d.turno),
@@ -56,8 +60,21 @@ function disegna(prima){const tav=d.gioco==="D"||d.gioco==="M",inizio=!d.gioco||
   else if(d.fase==="tend")metti(el("p","enorme",(d.delta>0?"+":"")+d.delta),el("p","msg","Tempo scaduto per "+nome(d.turno)));
   else{metti(el("p","enorme","🏆"),el("p","msg","Ha vinto "+nome(d.turno)+"!"));if(cambiata&&audio)vittoria()}
   return}
- if(d.gioco==="I"){const t={reveal:"Passatevi il telefono: ognuno guarda il suo ruolo",play:"Fatevi le domande. Chi è l'intruso?",vote:"Votate: indicate tutti insieme l'intruso!"};
-  if(d.fase==="end")return metti(el("p","msg","L'intruso era il giocatore "+d.spia),el("p","word",d.luogo));
+ if(d.gioco==="N"){
+  if(cambiata&&audio&&d.fase==="vinto")vittoria();else if(prima&&audio&&d.scossa>prima.scossa)buzz();
+  metti(el("p","msg","Livello "+d.livello+" di "+d.livelli+"   "+cuori("❤️",d.vite)+"   "+cuori("⭐",d.aiuti)));
+  if(d.fase==="vinto")return metti(el("p","enorme","🏆"),el("p","msg","Avete vinto!"));
+  if(d.fase==="perso")return metti(el("p","enorme","💔"),el("p","msg","Vite finite"),el("p","mut",d.evento));
+  return metti(d.fase==="pronti"?el("p","msg","Concentratevi: niente parole né gesti"):el("p","enorme",d.pila||"–"),d.evento?el("p",d.errore?"poco":"mut",d.evento):null,
+   d.fase==="aiuto"?el("p","msg","⭐ "+d.da+" propone l'aiuto"):null,persone(d.altri.map(a=>({nome:a.nome,nota:d.fase==="pronti"?(a.pronto?"✅ pronto":"…"):a.n+(a.n===1?" carta":" carte")}))))}
+ if(d.gioco==="U"){metti(el("p","mut",d.titolo));if(cambiata&&audio&&d.fase==="fine")vittoria();
+  if(d.fase==="scrivi")return metti(el("p","msg","Indovina "+d.chi),el("p","","Gli altri scrivono un indizio. Mancano: "+(d.mancano.join(", ")||"nessuno")));
+  if(d.fase==="confronta")return metti(el("p","msg","Indovina "+d.chi),el("p","","Gli altri confrontano gli indizi, di nascosto…"));
+  if(d.fase==="indovina"){const x=el("div","indizi");d.indizi.forEach(t=>x.append(el("span","word",t)));return metti(el("p","msg",d.chi+", hai un solo tentativo!"),d.indizi.length?x:el("p","msg","Nessun indizio è rimasto 😬"))}
+  if(d.fase==="esito")return metti(el("p","msg",d.testo),el("p","mut","La parola era"),el("p","word",d.parola));
+  return metti(el("p","enorme",d.punti),el("p","msg",(d.punti===1?"punto":"punti")+" su 13. "+d.testo))}
+ if(d.gioco==="I"){const t={ruoli:"Ognuno guarda il ruolo sul suo telefono",reveal:"Passatevi il telefono: ognuno guarda il suo ruolo",play:"Fatevi le domande. Chi è l'intruso?",vote:"Votate: indicate tutti insieme l'intruso!"};
+  if(d.fase==="end")return metti(el("p","msg","L'intruso era "+d.spia),el("p","word",d.luogo));
   return metti(orologio(),el("p","msg",t[d.fase]))}
  metti(el("p","enorme",d.fase==="tick"?d.sillaba:d.fase==="boom"?"💥 BOOM!":"💣"),el("p","msg",d.fase==="tick"?"Di' una parola che contiene queste lettere e passa il telefono":d.fase==="boom"?"Perde chi ha il telefono in mano":"Tutti pronti?"))}
 function tempo(){const o=document.querySelector(".tempo");if(!o)return;const ms=Math.max(0,scade-Date.now()),n=Math.ceil(ms/1000);
@@ -67,5 +84,5 @@ setInterval(tempo,100);
 // i browser fanno suonare una pagina solo dopo un tasto o un tocco
 $("audio").onclick=()=>{audio=true;apri();$("audio").hidden=true;ciao();if(d)suoni()};
 // schermata di abbinamento, finché non arriva la partita
-$("codice").textContent=io.codice;$("abbina").prepend(qr(pagina("./","tv="+io.codice)));
+$("versione").textContent="Versione "+VERSIONE;$("codice").textContent=io.codice;$("abbina").prepend(qr(pagina("./","tv="+io.codice)));
 $("audio").focus();entra();

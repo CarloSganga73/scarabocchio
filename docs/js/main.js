@@ -8,20 +8,30 @@ import {board,disegno} from "./giochi/disegno.js";
 import {taboo} from "./giochi/vietate.js";
 import {intruder,setupIntruder} from "./giochi/intruso.js";
 import {bomb,setupBomb} from "./giochi/bomba.js";
+import {setupNumeri} from "./giochi/numeri.js";
+import {setupUnico} from "./giochi/unico.js";
+import {dimentica,schermataPersone} from "./persone.js";
+import {istruzioni} from "./istruzioni.js";
+import {VERSIONE} from "./versione.js";
 import {collegaTv,invia,prepara,riconnetti,scatola,scollega} from "./telefoni.js";
 function menu(p){$("wrap").hidden=true;p.append(el("<p>A cosa giochiamo?</p>"));
  for(const [k,i,t,d,c] of GAMES){const b=btn("",()=>{setG(k);render()},"game");b.style.background=c;b.innerHTML=`<i aria-hidden="true">${i}</i><span><b>${t}</b><small>${d}</small></span>`;p.append(b)}}
-function schermata(){stopTimer();if(!["draw","tplay","play"].includes(S?.phase))stopMetro();const p=$("panel");p.innerHTML="";$("reset").hidden=!S;if(!G)prepara(null);
+function schermata(){stopTimer();if(!["draw","tplay","play"].includes(S?.phase))stopMetro();const p=$("panel");$("reset").hidden=!S;if(!G)prepara(null);
+ if(S?.giocatori){$("wrap").hidden=true;return schermataPersone(p)}
+ dimentica();p.innerHTML="";
  if(!S&&!G){board();return menu(p)}
  const m=S?S.mode||"D":G;$("wrap").hidden=!(m==="D"||m==="M");
  if(m==="I")return S?intruder(p):setupIntruder(p);
+ if(m==="N")return setupNumeri(p);
+ if(m==="U")return setupUnico(p);
  if(m==="B")return S?bomb(p):setupBomb(p);
  if(S&&m==="T")return taboo(p);
  board();S?disegno(p):setup(p)}
 // i telefoni si collegano mentre si preparano le squadre o tra un turno e l'altro
-const scatolaVisibile=()=>!S||["word","tready","ready"].includes(S.phase);
+const scatolaVisibile=()=>!S||!S.giocatori&&["word","tready","ready"].includes(S.phase);
 setRender(()=>{schermata();if(scatolaVisibile())$("panel").append(scatola());invia()});
 let armed=0;$("reset").onclick=e=>{const b=e.target;if(!armed){armed=1;b.textContent="Tocca ancora per chiudere la partita";setTimeout(()=>{armed=0;b.textContent="Torna al menu"},3000);return}armed=0;b.textContent="Torna al menu";setS(null);setG(null);try{localStorage.removeItem("scar")}catch(e){}render()};
+$("aiuto").onclick=()=>istruzioni(S?S.mode||"D":G);$("versione").textContent="Versione "+VERSIONE;
 function start(d){try{setS(d.S||JSON.parse(localStorage.getItem("scar")))}catch(e){setS(null)}riconnetti();render();
  // QR mostrato dalla TV
  const tv=/^#tv=(\w{4})$/.exec(location.hash);if(tv){history.replaceState(null,"",location.pathname);collegaTv(tv[1])}}

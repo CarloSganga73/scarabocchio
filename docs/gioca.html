@@ -4,9 +4,11 @@
 <title>Scarabocchio - giocatore</title>
 <link rel="icon" href="icon-192.png"><meta name="theme-color" content="#17123a">
 <link rel="stylesheet" href="style.css"></head><body class="gioca"><main>
+<button id="aiuto" class="alt" aria-label="Istruzioni">?</button>
 <button id="squadra" class="alt" hidden></button>
 <div id="st" role="status"></div>
 <div id="panel" class="card"><p>Un momento…</p></div>
+<p id="versione"></p>
 </main>
 <script src="mqtt.min.js"></script>
 <script type="module" src="js/gioca.js" onerror="document.getElementById('st').textContent='Pagina non caricata: controlla la connessione e ricarica.'"></script></body></html>

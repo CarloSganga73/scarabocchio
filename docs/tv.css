@@ -29,3 +29,5 @@ main{display:flex;height:84vh;align-items:center;justify-content:center;text-ali
 #lato .invito{display:flex;align-items:center;text-align:left}#lato .qr{width:20vh;height:20vh;margin:0 2vh 0 0;flex:none}
 #abbina{display:flex;align-items:center}#abbina .qr{width:50vh;height:50vh;margin:0 5vw 0 0}
 .tcard{display:inline-block;min-width:44vh;border-radius:2vh;overflow:hidden;background:#fff}.tcard h2{margin:0;padding:1.5vh;background:#241a52;color:#ffd23f;font:400 6vh Lilita,sans-serif}.tcard ul{list-style:none;margin:0;padding:1.5vh;color:#c81e5b;font-weight:700}
+.persone{list-style:none;margin:2vh 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center}.persone li{background:#ffffff22;border-radius:2vh;padding:1vh 3vh;margin:1vh;font-weight:700}.persone small{display:block;font-weight:400;font-size:2.4vh}
+.indizi .word{margin:1.2vh}.poco{color:#ff6b81}
