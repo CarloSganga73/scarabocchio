@@ -87,8 +87,12 @@ async def vietate(t):
     await t.tocca("Via!");carta=await t.js("S.card")
     await t.tocca("Indovinata");assert await t.js("S.teams[0].score")==1 and await t.js("S.card")!=carta
     await t.tocca("Passa");assert await t.js("S.teams[0].score")==1
-    await t.p.wait_for_timeout(3200)
-    await t.tocca("BUZZ");assert await t.js("S.teams[0].score")==0
+    # dopo "Passa" il BUZZ aspetta 1 s, dopo un BUZZ 3 s; "Passa" non accorcia l'attesa
+    b=t.p.locator("#panel button.buzz");assert await b.is_disabled()
+    await t.p.wait_for_timeout(1200);await b.click();assert await t.js("S.teams[0].score")==0
+    assert await b.is_disabled() and "3" in await b.inner_text()
+    await t.tocca("Passa");await t.p.wait_for_timeout(1500);assert await b.is_disabled()
+    await t.p.wait_for_timeout(1800);assert await b.is_enabled()
     await t.scade();await t.fase("tend");await t.tocca("Avanti");assert await t.js("S.turn")==1
     # si chiude solo a giro completo, con un primo posto unico
     await t.js("(S.teams[0].score=30,save())");await t.p.reload();await t.p.get_by_text("Tocca a").wait_for()
@@ -108,6 +112,31 @@ async def buzzer(t,z):
     await t.scade();await t.fase("tend");await z.p.locator("#card").wait_for(state="hidden")
     # alla ricarica il principale si ricollega da solo e il buzzer continua a funzionare
     await t.tocca("Avanti");await t.p.reload();await z.p.get_by_text("Tocca a Squadra 2").wait_for()
+
+async def pausa_buzz(t,z,y):
+    """Due avversari che premono di seguito tolgono un punto solo. L'orologio di y è avanti di un'ora."""
+    await t.apri();await t.tocca("Parole vietate");await t.tocca("Inizia");await t.tocca("Collega")
+    await t.p.locator(".qr svg").wait_for();stanza=await t.testo("#panel .mut b");url=URL+"buzzer.html#"+stanza
+    await z.apri(url);await y.apri(url,init="const vera=Date.now;Date.now=()=>vera()+3600e3;")
+    for x in (z,y):await x.p.get_by_text("Tocca a Squadra 1").wait_for()
+    # un telefono che manda il BUZZ comunque, senza rispettare la pausa
+    await y.p.evaluate("async s=>{const {collega}=await import('/js/rete.js');await new Promise(k=>{window.forza=collega(s,[],{connesso:k,messaggio(){}})})}",stanza)
+    async def forza():
+        await y.p.evaluate("id=>forza.invia('buzz',{id})",await t.js("S.card"));await t.p.wait_for_timeout(300)
+    punti=lambda:t.js("S.teams[0].score")
+    await t.tocca("Via!")
+    for x in (z,y):await x.p.locator("#card h2").wait_for()
+    await z.p.locator("#b").click();await y.p.locator("#b.fermo").wait_for();assert await punti()==-1
+    assert await y.testo("#b") in ("3","2")
+    await y.p.locator("#b").click();await forza();assert await punti()==-1
+    await y.p.locator("#b:not(.fermo)").wait_for();assert await y.testo("#b")=="BUZZ!"
+    await y.p.locator("#b").click();await t.p.wait_for_timeout(300);assert await punti()==-2
+    # tocco in ritardo: arriva appena dopo il cambio di carta
+    await t.p.wait_for_timeout(3000);await t.tocca("Passa");await forza();assert await punti()==-2
+    await t.p.wait_for_timeout(1000);await forza();assert await punti()==-3
+    # chiuso il principale, sul broker non resta nessuna carta da leggere
+    await t.c.close();await z.p.reload();await z.p.get_by_text("Collegato").wait_for()
+    await z.p.wait_for_timeout(600);assert await z.p.locator("#card").is_hidden()
 
 async def buzzer_da_solo(t):
     await t.apri(URL+"buzzer.html");assert "Non collegato" in await t.testo("#st")
@@ -136,7 +165,7 @@ async def modulo_perso(t):
     assert t.errori and all("suoni.js" in e for e in t.errori),t.errori
     t.errori.clear()
 
-PROVE={f.__name__:f for f in (disegno,mimo,intruso,bomba,vietate,buzzer,buzzer_da_solo,senza_rete,modulo_perso)}
+PROVE={f.__name__:f for f in (disegno,mimo,intruso,bomba,vietate,buzzer,pausa_buzz,buzzer_da_solo,senza_rete,modulo_perso)}
 
 async def main(nomi):
     async with async_playwright() as p:

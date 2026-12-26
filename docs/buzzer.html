@@ -10,6 +10,7 @@ body.on{background:#e11d48}
 #card{background:#fffaf0;color:#241a52;border-radius:18px;padding:10px 24px;min-width:70vw}#card h2{margin:0;font-size:1.8rem}#card p{margin:4px;color:#c81e5b}
 button{width:min(68vw,42vh);aspect-ratio:1;border-radius:50%;border:12px solid #fff3;background:radial-gradient(circle at 35% 30%,#ff7b7b,#e11d2e 55%,#8f0d18);color:#fff;font:900 min(13vw,4rem) system-ui;box-shadow:0 18px 0 #5c0710,0 30px 50px #000a;text-shadow:0 3px 6px #0008}
 button:active{transform:translateY(14px);box-shadow:0 4px 0 #5c0710}
+button.fermo{filter:grayscale(1) brightness(.75);transform:translateY(14px);box-shadow:0 4px 0 #333}
 button:focus-visible{outline:5px solid #ffd23f}
 </style></head><body>
 <div id="st" role="status"></div>
@@ -20,17 +21,22 @@ button:focus-visible{outline:5px solid #ffd23f}
 import {collega} from "./js/rete.js";
 import {buzz as suona} from "./js/suoni.js";
 const room=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,"");
-const $=i=>document.getElementById(i);let t,cur=null,lastHit=0,rete=null;
+const $=i=>document.getElementById(i);let t,cur=null,lastHit=0,rete=null,fermo=0,conta=false,fine;
 if(room&&window.mqtt){$("st").textContent="Collegamento…";
  rete=collega(room,["state"],{
   connesso(){rete.invia("hello",1);$("st").textContent="Collegato. In attesa…"},
   perso(){$("st").textContent="Connessione persa, riprovo…"},
-  messaggio(_,d){cur=d.on&&d.end>Date.now()-5000?d:null;const c=$("card");c.textContent="";c.hidden=!cur;
-   $("st").textContent=cur?"Sta descrivendo "+d.team:d.team?"Tocca a "+d.team+". In attesa del via…":"In attesa del turno…";
-   if(cur)d.c.forEach((w,i)=>{const e=document.createElement(i?"p":"h2");e.textContent=w;c.append(e)})}})}
+  messaggio(_,d){mostra(d);attesa()}})}
 else $("st").textContent="Non collegato: fa solo il suono.";
+function mostra(d){cur=d.on&&d.left>0?d:null;const c=$("card");c.textContent="";c.hidden=!cur;fermo=cur?Date.now()+d.wait:0;conta=false;
+   // se il principale sparisce la carta non resta in vista oltre il turno
+   clearTimeout(fine);if(cur)fine=setTimeout(()=>mostra({on:false}),d.left+2000);
+   $("st").textContent=cur?"Sta descrivendo "+d.team:d.team?"Tocca a "+d.team+". In attesa del via…":"In attesa del turno…";
+   if(cur)d.c.forEach((w,i)=>{const e=document.createElement(i?"p":"h2");e.textContent=w;c.append(e)})}
+// pulsante grigio finché il principale non accetta altri BUZZ
+function attesa(){const ms=Math.max(0,fermo-Date.now());conta=ms>1000||conta&&ms>0;b.classList.toggle("fermo",ms>0);b.textContent=conta?Math.ceil(ms/1000):"BUZZ!";clearTimeout(attesa.t);if(ms)attesa.t=setTimeout(attesa,100)}
 addEventListener("hashchange",()=>location.reload());
-function buzz(){if(Date.now()-lastHit<800)return;lastHit=Date.now();if(cur)rete.invia("buzz",{id:cur.id});
+function buzz(){if(Date.now()-lastHit<800||Date.now()<fermo)return;lastHit=Date.now();if(cur)rete.invia("buzz",{id:cur.id});
  suona();document.body.className="on";clearTimeout(t);t=setTimeout(()=>document.body.className="",700)}
 const b=$("b");
 b.onpointerdown=buzz;

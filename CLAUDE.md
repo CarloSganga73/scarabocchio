@@ -36,13 +36,12 @@ MQTT via WebSocket, broker pubblico `wss://broker.emqx.io:8084/mqtt` (sostituibi
 Il telefono principale è l'unico che decide lo stato. Stanza di 6 caratteri, passata a `buzzer.html#CODICE` con un QR.
 
 Topic `scarabocchio-gioco/<STANZA>/`:
-- `state` (retained, dal principale): `{on:true,id,c:[parola,5 vietate],team,end}` oppure `{on:false,team}`
+- `state` (dal principale, non retained): `{on:true,id,c:[parola,5 vietate],team,left,wait}` oppure `{on:false,team}`. `left` è il tempo residuo del turno e `wait` quello della pausa del BUZZ, in ms: mai orari, gli orologi dei telefoni possono essere sbagliati
 - `hello` (dal buzzer): chiede lo stato
-- `buzz` (dal buzzer): `{id}`; ignorato se `id` non è la carta in gioco
+- `buzz` (dal buzzer): `{id}`; ignorato se `id` non è la carta in gioco o durante la pausa (3 s dopo un BUZZ, 1 s dopo Indovinata o Passa)
 
 ## Limiti noti
-- `end` è un orario assoluto: se l'orologio di un telefono è sbagliato, il buzzer può non mostrare la carta. Meglio inviare il tempo residuo.
-- Il broker è pubblico: chi conosce il codice stanza legge le carte. Lo stato retained resta sul broker.
+- Il broker è pubblico: chi conosce il codice stanza legge le carte mentre si gioca.
 - Buzzer provato su telefoni veri con il broker pubblico il 26/12/2026.
 
 ## Prossimi passi
