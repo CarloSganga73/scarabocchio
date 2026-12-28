@@ -13,7 +13,7 @@ main{display:flex;height:84vh;align-items:center;justify-content:center;text-ali
 #board{position:relative;display:grid;grid-template-columns:repeat(6,14vh);grid-template-rows:repeat(5,14vh);grid-gap:1.2vh}
 .sq{border-radius:2.2vh;color:#1d1446;display:flex;flex-direction:column;align-items:center;justify-content:center;background-image:linear-gradient(#fff9,#fff0 45%,#0002);box-shadow:0 .6vh 0 #0006;font:400 2.6vh Lilita,sans-serif}
 .sq svg{width:7vh;height:7vh;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.sq.now{outline:.6vh solid #fff}
-.pawn{position:absolute;left:0;top:0;width:5vh;height:6.2vh;border-radius:2.5vh 2.5vh 1.4vh 1.4vh;border:.4vh solid #fff;display:flex;align-items:center;justify-content:center;font:400 3vh Lilita,sans-serif;box-shadow:0 .8vh 1.2vh #0009;transition:transform .26s cubic-bezier(.3,1.8,.6,1);z-index:2}
+.pawn{position:absolute;left:0;top:0;width:6.6vh;height:7vh;border-radius:2.8vh 2.8vh 1.8vh 1.8vh;border:.4vh solid #fff;display:flex;align-items:center;justify-content:center;font:400 3vh Lilita,sans-serif;box-shadow:0 .8vh 1.2vh #0009;transition:transform .26s cubic-bezier(.3,1.8,.6,1);z-index:2}
 #scena{position:absolute;left:50%;top:50%;margin:-48px 0 0 -48px;z-index:5;transform:scale(2.2)}
 .scene{width:96px;height:96px;perspective:500px}.cube{width:96px;height:96px;position:relative;transform-style:preserve-3d;transform:rotateX(-20deg) rotateY(25deg);transition:transform 1.3s cubic-bezier(.2,.8,.25,1)}
 .face{position:absolute;left:0;top:0;width:96px;height:96px;border-radius:16px;background:linear-gradient(135deg,#fff,#ddd5ff);border:2px solid #b4a8ea;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:12px}.face i{width:16px;height:16px;border-radius:50%;background:#241a52;place-self:center}
@@ -31,3 +31,6 @@ main{display:flex;height:84vh;align-items:center;justify-content:center;text-ali
 .tcard{display:inline-block;min-width:44vh;border-radius:2vh;overflow:hidden;background:#fff}.tcard h2{margin:0;padding:1.5vh;background:#241a52;color:#ffd23f;font:400 6vh Lilita,sans-serif}.tcard ul{list-style:none;margin:0;padding:1.5vh;color:#c81e5b;font-weight:700}
 .persone{list-style:none;margin:2vh 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center}.persone li{background:#ffffff22;border-radius:2vh;padding:1vh 3vh;margin:1vh;font-weight:700}.persone small{display:block;font-weight:400;font-size:2.4vh}
 .indizi .word{margin:1.2vh}.poco{color:#ff6b81}
+.faccia .av{width:7vh;height:7vh;margin-right:1.6vh}.squadre li>div:nth-child(2){flex:1}.campione .av{width:26vh;height:26vh}
+/* quando la pedina parte il dado si sposta sotto il testo, per non coprire il tabellone */
+.scene{transition:transform .35s ease-in-out}.scene.parte{transform:translate(41vh,11vh)}

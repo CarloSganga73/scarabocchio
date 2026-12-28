@@ -21,16 +21,16 @@ Sito statico (HTML, CSS, JS senza build), pubblicato con GitHub Pages dalla cart
 - `docs/js/`: moduli JavaScript nativi, senza build
   - `main.js` avvio e scelta della schermata; `stato.js` partita in corso (`S`, si sostituisce con `setS`) e `render()`
   - `telefoni.js` telefoni e TV collegati, QR, invio delle viste; ogni gioco si registra con `registra`
-  - `ui.js` pulsanti, timer, coriandoli; `suoni.js`; `rete.js` collegamento MQTT; `dati.js` parole, carte, luoghi, sillabe; `tabellone.js` caselle, pedine, dado; `versione.js`; `istruzioni.js` foglio con le regole di ogni gioco (pulsante "?")
+  - `ui.js` pulsanti, timer, coriandoli; `suoni.js`; `rete.js` collegamento MQTT; `dati.js` parole, carte, luoghi, sillabe; `tabellone.js` caselle, pedine, dado e andature; `avatar.js` personaggi disegnati (con `docs/avatar.css`, animazioni uguali su telefoni e TV); `versione.js`; `istruzioni.js` foglio con le regole di ogni gioco (pulsante "?")
   - giochi a giocatori singoli: `persone.js` (chi gioca e schermata del principale), `viste.js` (schermate, le stesse sul principale e su `gioca.js`), `indizi.js` (indizi validi e uguali)
   - `giochi/`: `squadre.js` (preparazione), `disegno.js` (anche Mimo), `vietate.js`, `intruso.js`, `bomba.js`, `numeri.js`, `unico.js`
   - `gioca.js`, `tv.js`: le altre due pagine; `mqtt-mini.js`: client MQTT per la TV, perché `mqtt.min.js` usa sintassi recente
-- La TV ha spesso un browser vecchio: `tv.js`, `mqtt-mini.js`, `rete.js`, `suoni.js`, `tabellone.js`, `dati.js`, `versione.js` e `tv.css` evitano la sintassi recente (lo controlla la prova `sintassi_tv`)
+- La TV ha spesso un browser vecchio: `tv.js`, `mqtt-mini.js`, `rete.js`, `suoni.js`, `tabellone.js`, `dati.js`, `versione.js`, `avatar.js`, `tv.css` e `avatar.css` evitano la sintassi recente (lo controlla la prova `sintassi_tv`)
 - `docs/sw.js`, `manifest.json`: PWA (rete prima, cache se offline); la copia la creano la pagina principale e `gioca.html`
 - `docs/mqtt.min.js` (MQTT.js, MIT), `qr.js` (qrcode-generator, MIT), `fonts/` (Lilita One e Fredoka, OFL)
 
 ## Giochi
-- **Disegno / Mimo**: 2-4 squadre, 30 caselle, categorie P, O, A, D, T (tutti giocano). Se si indovina si tira il dado e si continua, altrimenti passa il turno. Sulla casella finale vince chi indovina ancora. La parola si vede tenendo premuto. Turni di 30, 60 o 90 s.
+- **Disegno / Mimo**: 2-4 squadre, 30 caselle, categorie P, O, A, D, T (tutti giocano). Se si indovina si tira il dado e si continua, altrimenti passa il turno. Sulla casella finale vince chi indovina ancora. La parola si vede tenendo premuto. Turni di 30, 60 o 90 s. Il personaggio della squadra lancia il dado e avanza con un'andatura a caso, la stessa su telefono e TV (`S.tiro.stile`); con 1 inciampa, con 6 esulta, chi è già sulla casella si spaventa.
 - **Parole vietate**: parola con 5 vietate. Indovinata +1, BUZZ -1, Passa 0. Traguardo 10, 20 o 30 punti; si decide a giro completo, con un primo posto unico.
 - **Numeri in silenzio**: 2-6 giocatori, tutti insieme. Carte da 1 a 100, tante a testa quanto il livello, da calare in ordine senza parlare. Fuori ordine: una vita in meno e le carte saltate si scartano. Aiuto: se accettano tutti, ognuno scarta la più bassa. Si vince a 12, 10 o 8 livelli (2, 3, 4+ giocatori).
 - **Indizio unico**: 3-7 giocatori, 13 carte, tutti insieme. Uno indovina, gli altri scrivono un indizio (due se si è in tre); quelli uguali spariscono, quelli simili si cancellano a mano. Giusta +1, passata 0, sbagliata si perde anche la carta dopo.
@@ -38,7 +38,7 @@ Sito statico (HTML, CSS, JS senza build), pubblicato con GitHub Pages dalla cart
 - **La bomba**: sillaba casuale, scoppio tra 20 e 60 s; il ritmo del ticchettio non deve far capire quanto manca.
 
 ## Suoni
-Sintetizzati con WebAudio: metronomo (un colpo al secondo, accelera negli ultimi 15 s), gong a fine tempo, dado, saltelli delle pedine, fanfare, buzzer.
+Sintetizzati con WebAudio: metronomo (un colpo al secondo, accelera negli ultimi 15 s), gong a fine tempo, dado, saltelli delle pedine, fanfare. BUZZ: 8 suoni a caso, mai due uguali di fila; lo sceglie chi preme e lo manda con l'azione (`suono`), così telefono, principale e TV fanno lo stesso.
 
 ## Collegamento tra telefoni
 MQTT via WebSocket, broker pubblico `wss://broker.emqx.io:8084/mqtt` (sostituibile con `window.BROKER`).
@@ -59,6 +59,8 @@ La TV aspetta nella stanza `TV<CODICE>` (4 caratteri, mostrati a schermo): il pr
 Regole di gioco legate ai telefoni:
 - BUZZ: dopo un BUZZ gli altri non valgono per 3 s, dopo Indovinata o Passa per 1 s
 - Parole vietate: se descrive un altro telefono, il principale nasconde la carta; la mostra se gli avversari non hanno altri telefoni
+- Personaggi: uno per squadra (`S.teams[i].av`), tutti diversi, scelti nella preparazione e ricordati sul telefono principale
+- Il principale può scegliere una squadra (`S.qui`, sotto il QR, anche tra un turno e l'altro) e gioca come un suo telefono qualsiasi: vede parola o carta solo se le vedrebbe un compagno. Senza scelta (`null`) gioca solo per le squadre senza altri telefoni, che copre comunque
 - Contesta: ferma il tempo, copre la carta in gioco; ogni punto si contesta una volta, decide il principale
 - Disegno e Mimo: quando ogni squadra in gara ha un "Disegno io", 3 s di conto, 5 s di parola, poi il timer. "Indovinato!" ferma il tempo e il principale conferma. Il principale fa da telefono alle squadre che non ne hanno altri; se nessuna in gara ne ha, si gioca come con un telefono solo
 

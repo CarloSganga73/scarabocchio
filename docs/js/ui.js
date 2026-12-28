@@ -1,6 +1,7 @@
 // pezzi di interfaccia usati da più giochi
 import {S,setG,render} from "./stato.js";
 import {COL,GAMES} from "./dati.js";
+import {avatar} from "./avatar.js";
 export {COL};
 import {gong,metro,vibra} from "./suoni.js";
 export const $=i=>document.getElementById(i);
@@ -11,7 +12,9 @@ export function confetti(n){if(matchMedia("(prefers-reduced-motion:reduce)").mat
 export function btn(label,fn,alt){const b=document.createElement("button");b.textContent=label;if(alt)b.className=alt;b.onclick=fn;return b}
 export function el(html){const d=document.createElement("div");d.innerHTML=html;return d}
 export const esc=t=>{const s=document.createElement("span");s.textContent=t;return s.innerHTML};
-export const name=i=>`<strong style="border-bottom:4px solid ${COL[i]}">${esc(S.teams[i].name)}</strong>`;
+// personaggio della squadra i; le partite salvate prima della v19 non ce l'hanno
+export const avatarDi=i=>S.teams[i].av??i;
+export const name=i=>`<strong style="border-bottom:4px solid ${COL[i]}">${avatar(avatarDi(i))}${esc(S.teams[i].name)}</strong>`;
 // parola coperta che si legge solo tenendo premuto
 export function tieni(label,testo,visto){const w=el("•••••");w.className="word";const h=btn(label,null);h.id="hold";
  const show=v=>{w.textContent=v?testo():"•••••";if(v)visto?.()};

@@ -228,6 +228,32 @@ async def un_telefono_per_squadra(t,z):
     await z.p.locator(".tcard").wait_for();await t.p.locator(".tcard").wait_for(timeout=2000);await t.tocca("BUZZ")
     assert await t.js("S.teams[1].score")==-1
 
+async def principale_in_squadra(t,z,y):
+    """Il principale sceglie una squadra che ha già un telefono, e gioca come un suo compagno."""
+    stanza=await apri_stanza(t,"Disegno");await entra(z,stanza,"Zoe","Squadra 1");await entra(y,stanza,"Yuri","Squadra 2")
+    await t.p.locator("#team0").fill("Rossi");await t.tocca("gioca con: chi non ha telefono");await t.p.get_by_role("button",name="gioca con: Rossi").wait_for()
+    await t.p.locator("#telefoni li",has_text="Zoe, questo telefono").wait_for();await t.tocca("Inizia")
+    # caselle "tutti giocano": uno per squadra, dal principale o da un altro telefono
+    await t.js('(S.word="elicottero")');await t.tocca("Disegno io");await vede(z,"Per la tua squadra disegna il telefono principale")
+    await t.tocca("Annulla");await z.tocca("Disegno io");await vede(t,"Zoe");assert await t.p.get_by_role("button",name="Disegno io").count()==0
+    await z.tocca("Annulla");await t.p.reload();await t.tocca("Disegno io");await y.tocca("Disegno io");await t.fase("leggi")
+    await y.p.locator(".word").wait_for();assert await t.testo(".word")=="elicottero" and "elicottero" not in await z.testo("#panel")
+    await t.fase("draw");await vede(z,"Indovinate!");assert await t.tieni()=="elicottero";await t.tocca("Indovinato!");await t.fase("judge");assert await t.js("S.proposta")==0
+    # se disegna il compagno, qui la parola non c'è
+    await t.menu();await t.tocca("Disegno");await t.tocca("Inizia");await z.tocca("Disegno io");await y.tocca("Disegno io");await t.fase("leggi")
+    parola=await t.js("S.word");assert parola not in await t.testo("#panel");await t.fase("draw");assert await t.p.locator("#hold").count()==0 and parola not in await t.testo("#panel")
+    # parole vietate, tocca alla sua squadra: descrive un compagno, quindi niente carta né BUZZ
+    await t.menu();await t.tocca("Parole vietate");await t.tocca("Inizia");await vede(t,"Descrivi tu?");await z.tocca("Descrivo io");await z.tocca("Via!");await y.p.locator("#b").wait_for();await vede(t,"Indovinate!")
+    assert await t.p.locator(".tcard,.buzz,#ok").count()==0 and await t.js("S.qui")==0
+    # tocca agli avversari: carta e BUZZ, ma i punti li dà chi descrive
+    await t.scade();await t.fase("tend");await t.tocca("Avanti");await vede(t,"Descrivo io");assert await t.p.get_by_role("button",name="Via!").count()==0
+    await y.tocca("Descrivo io");await y.tocca("Via!");await t.p.locator(".tcard").wait_for();assert await t.p.locator("#ok").count()==0 and await carta(t)==await carta(y)
+    await t.tocca("BUZZ");assert await t.js("S.teams[1].score")==-1
+    # se il telefono di chi descrive cade, da qui si può fare tutto
+    await y.c.close();await t.p.locator("#ok").wait_for();y.c=None
+    # tra un turno e l'altro si cambia squadra; qui descrive il principale
+    await t.scade();await t.fase("tend");await t.tocca("Avanti");await t.tocca("Telefoni:");await t.tocca("gioca con: Squadra 1");await t.tocca("gioca con: Squadra 2");await t.p.get_by_role("button",name="gioca con: chi non ha telefono").wait_for();assert await t.js("S.qui")==None
+
 async def senza_telefoni(t,z):
     """Si può sempre giocare dal solo telefono principale, anche se un telefono cade a metà turno."""
     stanza=await apri_stanza(t,"Mimo");await entra(z,stanza,"Zoe","Squadra 1");await t.tocca("Inizia")
@@ -436,12 +462,62 @@ async def risposta_persa(t,z):
     await z.p.route_web_socket(re.compile("8888"),filtro);await z.p.goto(URL+"gioca.html#"+stanza)
     await z.p.locator("#nome").fill("Zoe");await z.tocca("Entra");await t.p.locator("#giocatori li",has_text="Zoe").wait_for();assert perse
 
+async def personaggi(t,v,z):
+    """Ogni squadra sceglie un personaggio, diverso dagli altri, che si vede ovunque e lancia il dado."""
+    stanza=await apri_stanza(t,"Disegno");scelta=lambda i:t.p.get_by_role("button",name=f"Personaggio della squadra {i}")
+    quale=lambda i:scelta(i).locator("svg").get_attribute("aria-label");visti=set()
+    for _ in range(8):visti.add(await quale(1));assert await quale(1)!=await quale(2);await scelta(1).click()
+    assert len(visti)==7  # otto meno quello della squadra 2
+    while await quale(1)!="Papera":await scelta(1).click()
+    await t.p.locator("#team1").fill("Blu");await scelta(2).click();assert await t.p.locator("#team1").input_value()=="Blu"
+    altro=await quale(2);await t.p.reload();await t.tocca("Disegno");assert await quale(1)=="Papera" and await quale(2)==altro
+    await v.apri(URL+"tv.html",schermo=(1280,720));await t.tocca("Telefoni:");await t.p.locator("#codiceTv").fill(await v.testo("#codice"));await t.tocca("📺 Collega");await t.p.get_by_text("TV collegata").wait_for()
+    await z.apri(URL+"gioca.html#"+stanza);await z.p.locator("#nome").fill("Zoe");await z.p.locator("button svg[aria-label=Papera]").wait_for();await z.tocca("Squadra 1");await z.p.locator("#squadra svg[aria-label=Papera]").wait_for()
+    await t.tocca("Inizia")
+    for k in (t,v):await k.p.locator(".pawn svg[aria-label=Papera]").wait_for(state="attached")
+    # con il 6 esulta, e chi era già sulla casella si spaventa: su telefono e TV
+    await t.js('(Object.assign(S,{turn:0,phase:"roll"}),S.teams[1].pos=6,save(),render())');await t.p.locator(".lanciatore svg[aria-label=Papera]").wait_for()
+    await v.p.get_by_text("tira il dado").first.wait_for()
+    for k in (t,v):await k.p.evaluate("window.viste=new Set();new MutationObserver(l=>l.forEach(x=>{const e=x.target,s=e.querySelector('svg');viste.add(e.className+' '+(s?s.getAttribute('aria-label'):''))})).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})")
+    inizio=time.time()
+    # il primo numero a caso dopo il tocco è quello del dado
+    await t.p.evaluate("()=>{const r=Math.random;Math.random=()=>{Math.random=r;return .99};[...document.querySelectorAll('#panel button')].find(b=>b.textContent==='Tira il dado').click()}")
+    await t.p.locator("#reset:enabled").wait_for();assert time.time()-inizio<6 and await t.js("S.teams[0].pos")==6;await v.p.locator("#scena").wait_for(state="hidden")
+    for k in (t,v):viste=await k.p.evaluate("[...viste]");assert all(any(re.fullmatch(x,y) for y in viste) for x in ("scene lancia Papera","scene lancia parte Papera","pawn mossa esulta Papera",f"pawn spavento {altro}")),viste
+    # partita salvata prima dei personaggi
+    await t.js('(S.teams.forEach(x=>delete x.av),save())');await t.p.reload();await t.p.locator(".pawn svg[aria-label=Polpo]").wait_for(state="attached")
+    await t.js('(Object.assign(S,{turn:1,phase:"end"}),save(),render())')
+    for k in (t,v):await k.p.locator(".campione svg[aria-label=Gallina]").wait_for()
+
+async def andature(t):
+    """Con ogni andatura la pedina arriva alla casella giusta e non le resta addosso nessuna animazione."""
+    await t.apri();await t.tocca("Disegno");await t.tocca("Inizia")
+    esiti=await t.p.evaluate("""async()=>{const m=await import('/js/tabellone.js'),muto={dado(){},salto(){}},b=document.createElement('div'),r=[];
+      const p=document.querySelector('.pawn'),q=document.querySelectorAll('.sq');let da=0;
+      for(const [i,s] of [...m.ANDATURE,'sconosciuta'].entries()){const a=da+i%3+1,t0=Date.now();await m.tiro(null,0,da,a,a-da,muto,s);await new Promise(k=>setTimeout(k,300));
+        const x=p.getBoundingClientRect(),c=q[a].getBoundingClientRect();r.push([s,p.className,Math.abs(x.x+x.width/2-c.x-c.width/2)<=c.width/2&&Math.abs(x.y+x.height/2-c.y-c.height/2)<=c.height/2,Date.now()-t0]);da=a}
+      let prima,uguali=0;for(let i=0;i<200;i++){const a=m.andatura(prima);if(a===prima)uguali++;prima=a}return [r,uguali]}""")
+    assert esiti[1]==0 and all(c=="pawn" and dentro and ms<4200 for _,c,dentro,ms in esiti[0]),esiti
+
+async def suoni_buzz(t,z):
+    """Ogni suono del BUZZ si sente, non distorce e dura poco; telefono e principale fanno lo stesso."""
+    inviati=[];stanza=await apri_stanza(t);await z.apri(URL+"gioca.html#"+stanza)
+    await z.p.locator("#nome").fill("Zoe");await z.tocca("Squadra 2");await t.tocca("Inizia");await t.tocca("Via!");await z.p.locator("#b").wait_for()
+    await z.p.evaluate("()=>{const o=WebSocket.prototype.send;window.usciti=[];WebSocket.prototype.send=function(x){usciti.push(new TextDecoder().decode(x));return o.call(this,x)}}")
+    await z.p.locator("#b").click();await t.p.wait_for_timeout(300);assert await t.js("S.teams[0].score")==-1
+    mandato=re.search(r'"suono":(\d)',"".join(await z.p.evaluate("usciti")));assert int(mandato[1])==await t.js("S.buzz")
+    misure=await t.p.evaluate("""async()=>{const r=[];let c;window.AudioContext=function(){c=new OfflineAudioContext(1,44100*2,44100);c.resume=()=>{};return c};
+      for(let k=0;;k++){const m=await import('/js/suoni.js?prova='+k);if(k>=m.SUONI_BUZZ){let p,u=0,s=new Set();for(let i=0;i<300;i++){const x=m.buzzACaso();if(x===p)u++;p=x;s.add(x)}return [r,u,s.size]}
+        m.buzz(k);const d=(await c.startRendering()).getChannelData(0);let picco=0,fine=0,e=0;d.forEach((x,i)=>{const a=Math.abs(x);picco=Math.max(picco,a);if(a>.01)fine=i;e+=x*x});r.push([k,+picco.toFixed(2),+(fine/44100).toFixed(2),+Math.sqrt(e/(fine||1)).toFixed(2)])}}""")
+    if "-v" in sys.argv:print("suono, picco, secondi, volume medio:",misure)
+    assert len(misure[0])==8==misure[2] and misure[1]==0 and all(.3<p<=1 and .4<s<=1.6 and v>.08 for _,p,s,v in misure[0]),misure
+
 async def sintassi_tv(t):
     """I file che girano sulla TV evitano la sintassi che i browser di qualche anno fa non leggono."""
-    for n in ("tv","mqtt-mini","rete","suoni","tabellone","dati","versione"):
+    for n in ("tv","mqtt-mini","rete","suoni","tabellone","dati","versione","avatar"):
         codice=re.sub(r"//.*","",(docs/f"js/{n}.js").read_text(encoding="utf-8"))
         brutta=re.findall(r"\?\.[A-Za-z_(\[]|\?\?|\|\|=|&&=|catch\{|\.at\(|\.replaceAll\(|replaceChildren",codice);assert not brutta,(n,brutta)
-    css=(docs/"tv.css").read_text(encoding="utf-8").split("*/",1)[1]
+    css="".join((docs/n).read_text(encoding="utf-8").split("*/",1)[1] for n in ("tv.css","avatar.css"))
     brutte=re.findall(r"[;{]gap:|inset:|aspect-ratio|min\(|clamp\(",css);assert not brutte,brutte
 
 async def buzzer_da_solo(t):
@@ -484,7 +560,7 @@ async def modulo_perso(t):
     t.errori.clear()
 
 PROVE={f.__name__:f for f in (disegno,mimo,intruso,bomba,vietate,squadre,buzzer,pausa_buzz,contesta,disegnatori,un_telefono_per_squadra,senza_telefoni,tv,tv_qr,sintassi_tv,buzzer_da_solo,senza_rete,modulo_perso,
- numeri,numeri_principale,unico,unico_in_tre,intruso_telefoni,tv_persone,guida,versione,risposta_persa,sito_fermo)}
+ numeri,numeri_principale,unico,unico_in_tre,intruso_telefoni,tv_persone,guida,versione,risposta_persa,sito_fermo,principale_in_squadra,personaggi,andature,suoni_buzz)}
 
 async def main(nomi):
     async with async_playwright() as p:
@@ -503,7 +579,7 @@ if __name__=="__main__":
     procs=[subprocess.Popen(["node",str(root/"tests/broker.js")],stdout=subprocess.PIPE,text=True),server(8899)]
     try:
         aspetta_porta(8888);aspetta_porta(8899)
-        bene=asyncio.run(main(sys.argv[1:] or list(PROVE)))
+        bene=asyncio.run(main([n for n in sys.argv[1:] if n!="-v"] or list(PROVE)))
     finally:
         for x in procs:x.terminate()
     persi=procs[0].communicate()[0].split()

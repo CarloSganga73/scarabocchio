@@ -1,5 +1,6 @@
 // TV o portatile: mostra la partita, non decide nulla. Le parole in gioco non le riceve mai.
 // Deve funzionare su browser di qualche anno fa: niente sintassi recente (?. ?? ??=)
+import {avatar} from "./avatar.js";
 import {CAT,COL,GAMES} from "./dati.js";
 import {codice,collega} from "./rete.js";
 import {apri,buzz,dado,evviva,gong,metro,salto,stopMetro,vittoria} from "./suoni.js";
@@ -25,15 +26,16 @@ function ricevi(m){const prima=d;d=m;const fine=Date.now()+(m.left||0);
  if(m.fase==="tiro"){if(prima&&!$("wrap").hidden&&m.tiro&&m.tiro.n!==ultimoTiro){ultimoTiro=m.tiro.n;lancia(m)}return}
  if(m.tiro)ultimoTiro=m.tiro.n;
  if(anima)return;const f=JSON.stringify(Object.assign({},m,{left:0}));if(f!==firma){firma=f;disegna(prima)}suoni()}
-async function lancia(m){anima=true;stopMetro();const c=$("scena");c.innerHTML="";const x=cubo();c.append(x);c.hidden=false;x.offsetWidth;
+async function lancia(m){anima=true;stopMetro();const c=$("scena");c.innerHTML="";const x=cubo(m.squadre[m.turno].av);c.append(x);c.hidden=false;x.offsetWidth;
  lato([el("p","msg",m.squadre[m.turno].nome+" tira il dado!")]);
- await tiro(x,m.tiro.i,m.tiro.da,m.tiro.a,m.tiro.v,audio?{dado,salto}:{dado(){},salto(){}});
+ await tiro(x,m.tiro.i,m.tiro.da,m.tiro.a,m.tiro.v,audio?{dado,salto}:{dado(){},salto(){}},m.tiro.stile);
  c.hidden=true;anima=false;firma="";if(d.fase!=="tiro")ricevi(d)}
 function suoni(){if(!audio)return;if(scade&&["draw","tplay","play"].includes(d.fase))metro(scade);else stopMetro()}
 const lato=nodi=>{const x=$("lato");x.innerHTML="";nodi.forEach(n=>{if(n)x.append(n)})};
+const faccia=(i,cl)=>{const e=el("div",cl);e.innerHTML=avatar(d.squadre[i]?d.squadre[i].av:i);return e};
 const nome=i=>d.squadre[i]?d.squadre[i].nome:"";
 function squadre(punti){const u=el("ul","squadre");d.squadre.forEach((q,i)=>{const l=el("li",i===d.turno&&d.fase!=="prepara"?"on":"");l.style.background=COL[i];
- const t=el("div");t.append(el("b","",q.nome),el("small","",q.telefoni.join(", ")));l.append(t);if(punti)l.append(el("strong","",punti[i]));u.append(l)});return u}
+ const t=el("div");t.append(el("b","",q.nome),el("small","",q.telefoni.join(", ")));l.append(faccia(i,"faccia"),t);if(punti)l.append(el("strong","",punti[i]));u.append(l)});return u}
 // giochi a giocatori singoli: nomi, ed eventuale dettaglio
 function persone(l){const u=el("ul","persone");l.forEach(x=>{const e=el("li","",x.nome);if(x.nota)e.append(el("small","",x.nota));u.append(e)});return u}
 const cuori=(s,n)=>n>0?s.repeat(n):"–";
@@ -46,22 +48,22 @@ function disegna(prima){const tav=d.gioco==="D"||d.gioco==="M",inizio=!d.gioco||
  const G=$("grande");G.innerHTML="";const metti=(...n)=>n.forEach(x=>{if(x)G.append(x)}),cambiata=!prima||prima.fase!==d.fase;
  if(!d.gioco)return metti(el("p","msg","📺 TV collegata"),el("p","mut","Scegliete un gioco dal telefono principale"));
  if(d.fase==="prepara")return metti(...(d.persone&&d.gioco!=="I"||d.persone&&d.persone.length?[invito(),persone(d.persone.map(n=>({nome:n})))]:d.squadre.length?[invito(),squadre()]:[el("p","msg","Si comincia dal telefono principale")]));
- if(tav){tabellone($("board"),d.posizioni,d.turno);const M=d.gioco==="M",chi=d.tutti?"Tutti giocano":"Tocca a "+nome(d.turno),k=d.tutti&&CAT[d.sub]?d.sub:d.cat,tag=el("p","tag",CAT[k]);tag.style.background="var(--"+k+")";
-  if(d.fase==="end"){lato([el("p","enorme","🏆"),el("p","msg","Ha vinto "+nome(d.turno)+"!"),parolaFinita()]);if(cambiata&&audio)vittoria();return}
+ if(tav){tabellone($("board"),d.posizioni,d.turno,d.squadre.map(q=>q.av));const M=d.gioco==="M",chi=d.tutti?"Tutti giocano":"Tocca a "+nome(d.turno),k=d.tutti&&CAT[d.sub]?d.sub:d.cat,tag=el("p","tag",CAT[k]);tag.style.background="var(--"+k+")";
+  if(d.fase==="end"){lato([faccia(d.turno,"campione"),el("p","msg","🏆 Ha vinto "+nome(d.turno)+"!"),parolaFinita()]);if(cambiata&&audio)vittoria();return}
   const testi={word:chi,conto:"Pronti?",leggi:"Chi "+(M?"mima":"disegna")+" legge la parola…",draw:d.tutti?"Tutti giocano!":"Sta "+(M?"mimando ":"disegnando ")+nome(d.turno),
    judge:d.proposta!=null?"✋ "+nome(d.proposta)+": indovinato?":"Stop!",roll:"Bravi! "+nome(d.turno)+" tira il dado"};
   if(cambiata&&audio&&d.fase==="roll")evviva();
   return lato([el("p","msg",testi[d.fase]),tag,orologio(),parolaFinita(),squadre(),d.fase==="word"?invito():null])}
  if(d.gioco==="T"){metti(squadre(d.punti));
-  if(prima&&prima.punti&&audio&&d.punti[d.turno]<prima.punti[d.turno]&&prima.fase==="tplay")buzz();
+  if(prima&&prima.punti&&audio&&d.punti[d.turno]<prima.punti[d.turno]&&prima.fase==="tplay")buzz(d.buzz);
   if(d.fase==="tready")metti(el("p","msg","Tocca a "+nome(d.turno)),el("p","mut",(d.chi?"Descrive "+d.chi+". ":"")+"Si arriva a "+d.traguardo+" punti"),invito());
   else if(d.fase==="tplay")metti(orologio(),el("p","msg","Descrive "+(d.chi||nome(d.turno))));
   else if(d.fase==="tstop")metti(el("p","msg","✋ Tempo fermo: mettetevi d'accordo ("+(d.ultima.d>0?"+":"−")+Math.abs(d.ultima.d)+")"),carta(d.ultima.c));
   else if(d.fase==="tend")metti(el("p","enorme",(d.delta>0?"+":"")+d.delta),el("p","msg","Tempo scaduto per "+nome(d.turno)));
-  else{metti(el("p","enorme","🏆"),el("p","msg","Ha vinto "+nome(d.turno)+"!"));if(cambiata&&audio)vittoria()}
+  else{metti(faccia(d.turno,"campione"),el("p","msg","🏆 Ha vinto "+nome(d.turno)+"!"));if(cambiata&&audio)vittoria()}
   return}
  if(d.gioco==="N"){
-  if(cambiata&&audio&&d.fase==="vinto")vittoria();else if(prima&&audio&&d.scossa>prima.scossa)buzz();
+  if(cambiata&&audio&&d.fase==="vinto")vittoria();else if(prima&&audio&&d.scossa>prima.scossa)buzz(0);
   metti(el("p","msg","Livello "+d.livello+" di "+d.livelli+"   "+cuori("❤️",d.vite)+"   "+cuori("⭐",d.aiuti)));
   if(d.fase==="vinto")return metti(el("p","enorme","🏆"),el("p","msg","Avete vinto!"));
   if(d.fase==="perso")return metti(el("p","enorme","💔"),el("p","msg","Vite finite"),el("p","mut",d.evento));

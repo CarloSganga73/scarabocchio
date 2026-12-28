@@ -1,7 +1,8 @@
 // telefono di un giocatore: sceglie la squadra, mostra la vista mandata dal telefono principale e invia azioni
 import {codice,collega} from "./rete.js";
 import {$,COL,btn,el,lock,tieni} from "./ui.js";
-import {buzz as suona,vibra} from "./suoni.js";
+import {avatar} from "./avatar.js";
+import {buzz as suona,buzzACaso,vibra} from "./suoni.js";
 import {VISTE} from "./viste.js";
 import {istruzioni} from "./istruzioni.js";
 import {VERSIONE} from "./versione.js";
@@ -37,7 +38,7 @@ function scelta(){const v=$("nome")?.value??io.nome,attivo=document.activeElemen
  if(m.persona)p.append(btn("Entra",()=>{io.nome=f.value.trim();if(io.nome)entra();else{avviso.textContent="Prima scrivi il tuo nome.";f.focus()}}));
  else p.append(el("<p><b>In che squadra giochi?</b></p>"));
  (m.squadre||[]).forEach((n,i)=>{const b=btn(n,()=>{io.nome=f.value.trim();if(!io.nome){avviso.textContent="Prima scrivi il tuo nome.";f.focus();return}
-  io.sq=i;entra()});b.style.cssText=`background:${COL[i]};box-shadow:0 5px 0 #0004`;p.append(b)});
+  io.sq=i;entra()});b.insertAdjacentHTML("afterbegin",avatar(m.avatar?.[i]??i));b.style.cssText=`background:${COL[i]};box-shadow:0 5px 0 #0004`;p.append(b)});
  p.append(avviso);if(attivo)f.focus()}
 const parole=c=>{const k=el("");k.className="tcard";c.forEach((w,i)=>{if(!i){const h=document.createElement("h2");h.textContent=w;k.append(h,document.createElement("ul"))}else{const l=document.createElement("li");l.textContent=w;k.lastChild.append(l)}});return k};
 const testo=(t,cl)=>{const d=document.createElement("p");d.textContent=t;if(cl)d.className=cl;return d};
@@ -47,7 +48,7 @@ function disegna(){$("squadra").hidden=true;
   p.innerHTML="";const q=$("squadra");q.hidden=false;q.textContent=io.nome+" (cambia)";q.style.borderColor="#ffd23f";p.append(...VISTE[m.t](m,fai));return}
  if(!m.squadre){p.innerHTML="";p.append(testo(m.testo));return}
  if(m.mia==null||!io.nome||cambia)return scelta();
- p.innerHTML="";const q=$("squadra");q.hidden=false;q.textContent=io.nome+" · "+m.squadre[m.mia]+" (cambia)";q.style.borderColor=COL[m.mia];
+ p.innerHTML="";const q=$("squadra");q.hidden=false;q.textContent=io.nome+" · "+m.squadre[m.mia]+" (cambia)";q.insertAdjacentHTML("afterbegin",avatar(m.avatar?.[m.mia]??m.mia));q.style.borderColor=COL[m.mia];
  const V={attesa:()=>[testo(m.testo,"avviso")],
   tempo:()=>[testo(m.testo,"avviso"),orologio()],
   io:()=>[testo("Tocca alla tua squadra. Chi descrive?","avviso"),btn("Descrivo io",()=>fai("io"))],
@@ -63,8 +64,8 @@ function disegna(){$("squadra").hidden=true;
  p.append(...(V[m.t]||V.attesa)());
  if(m.contesta)p.append(btn("✋ Contesta l'ultimo punto ("+(m.contesta>0?"+":"−")+Math.abs(m.contesta)+")",()=>fai("contesta"),"alt"))}
 $("squadra").onclick=()=>{cambia=!cambia;disegna()};
-function buzz(){const ora=Date.now();if(ora-ultimo<800||ora<fermo)return;ultimo=ora;fai("buzz",{carta:m.id});
- suona();document.body.classList.add("on");clearTimeout(flash);flash=setTimeout(()=>document.body.classList.remove("on"),700)}
+function buzz(){const ora=Date.now();if(ora-ultimo<800||ora<fermo)return;ultimo=ora;const k=buzzACaso(m.suono);fai("buzz",{carta:m.id,suono:k});
+ suona(k);document.body.classList.add("on");clearTimeout(flash);flash=setTimeout(()=>document.body.classList.remove("on"),700)}
 function tempo(){const ora=Date.now(),o=p.querySelector(".tempo"),b=$("b");
  if(o){const n=Math.max(0,Math.ceil((scade-ora)/1000));const x=m?.gioco==="I"?(n/60|0)+":"+String(n%60).padStart(2,"0"):String(n);if(o.textContent!==x){o.textContent=x;o.classList.toggle("poco",n<=10)}}
  // pulsante grigio finché il telefono principale non accetta altri BUZZ

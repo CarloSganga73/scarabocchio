@@ -1,0 +1,30 @@
+/* personaggi delle squadre, uguali su telefoni e TV: niente proprietà recenti (gap flex, inset, aspect-ratio, min(), clamp()) */
+.av{overflow:visible;display:block}
+strong .av,b .av,small .av,button .av{display:inline-block;width:1.7em;height:1.7em;vertical-align:-.5em;margin-right:.35em}
+.pawn .av{position:absolute;left:-9%;top:-14%;width:118%;height:118%}
+/* andature: si applicano al disegno, la pedina intanto si sposta */
+.pawn.salta .av{animation:salta .28s infinite}.pawn.capriola .av{animation:capriola .28s linear infinite}
+.pawn.scivola .av{animation:scivola .14s infinite alternate}.pawn.ubriaco .av{animation:ubriaco .56s ease-in-out infinite}
+.pawn.razzo{transition:transform .9s cubic-bezier(.6,0,.3,1);z-index:4}.pawn.razzo .av{animation:razzo .9s ease-in-out}
+.pawn.mossa{z-index:4}
+@keyframes salta{0%,100%{transform:none}40%{transform:translateY(-55%) scale(.9,1.15)}85%{transform:scale(1.25,.75)}}
+@keyframes capriola{0%{transform:none}50%{transform:translateY(-55%) rotate(180deg) scale(1.15)}100%{transform:rotate(360deg)}}
+@keyframes scivola{0%{transform:rotate(-82deg) scale(1.1)}100%{transform:rotate(-70deg) scale(1.1)}}
+@keyframes ubriaco{0%,100%{transform:rotate(-30deg) translateX(-22%)}50%{transform:rotate(30deg) translateX(22%)}}
+@keyframes razzo{0%{transform:none}12%{transform:translateY(12%) scale(1.3,.7)}30%{transform:scale(2) rotate(20deg)}70%{transform:scale(2) rotate(-20deg)}100%{transform:none}}
+/* arrivo: con 1 inciampa, con 6 esulta; chi era già lì si spaventa */
+.pawn.inciampa .av{animation:inciampa .7s}.pawn.esulta .av,.campione .av{animation:esulta .35s 2}.campione .av{animation-iteration-count:infinite;animation-duration:.8s}
+.pawn.spavento .av{animation:spavento .6s}
+@keyframes inciampa{0%{transform:none}30%,75%{transform:translateY(18%) rotate(100deg)}50%{transform:translateY(18%) rotate(84deg)}100%{transform:none}}
+@keyframes esulta{0%,100%{transform:none}50%{transform:translateY(-45%) rotate(-14deg) scale(1.2)}75%{transform:rotate(14deg) scale(1.1)}}
+@keyframes spavento{0%,100%{transform:none}25%{transform:translateY(-85%) scale(1.35,1.5)}60%{transform:translateY(-10%) rotate(-12deg)}75%{transform:rotate(12deg)}}
+/* il personaggio lancia il dado */
+.scene{position:relative}.volo{transform-style:preserve-3d}
+.lanciatore{position:absolute;left:-94px;bottom:-6px;width:84px;height:84px}.lanciatore .av{width:84px;height:84px}
+.lancia .lanciatore .av{animation:lancio 1.5s}.lancia .volo{animation:volo .8s ease-out}
+@keyframes lancio{0%{transform:none}18%{transform:translateX(-22px) rotate(-28deg) scale(1.05,.95)}30%{transform:translateX(16px) rotate(30deg) scale(1.1)}45%{transform:none}65%{transform:translateY(-16px)}80%{transform:scale(1.1,.9)}100%{transform:none}}
+@keyframes volo{0%{transform:translate(-70px,14px) scale(.3)}30%{transform:translate(-84px,-34px) scale(.35)}65%{transform:translate(-6px,-58px) scale(.85)}85%{transform:translate(0,6px) scale(1.05,.95)}100%{transform:none}}
+/* vincitore e scelta nella preparazione */
+.campione .av{width:130px;height:130px;margin:0 auto}
+.nomeSquadra{display:flex;align-items:center}.nomeSquadra input{min-width:0}
+.nomeSquadra button{flex:none;width:56px;min-height:52px;padding:4px;margin-right:8px}.nomeSquadra button .av{display:block;width:44px;height:44px;margin:0 auto}

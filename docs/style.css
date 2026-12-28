@@ -18,7 +18,7 @@ p{margin:0}
 .sq svg{width:52%;height:52%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .sq.now{outline:3px solid #fff;animation:glow 1.2s infinite alternate}
 @keyframes glow{to{box-shadow:0 0 18px 6px #fff9}}
-.pawn{position:absolute;left:0;top:0;width:24px;height:30px;border-radius:12px 12px 8px 8px;border:2px solid #fff;display:grid;place-items:center;font:400 .85rem Lilita,system-ui;box-shadow:0 5px 8px #0009;transition:transform .26s cubic-bezier(.3,1.8,.6,1);pointer-events:none;z-index:2}
+.pawn{position:absolute;left:0;top:0;width:28px;height:30px;border-radius:12px 12px 9px 9px;border:2px solid #fff;display:grid;place-items:center;font:400 .85rem Lilita,system-ui;box-shadow:0 5px 8px #0009;transition:transform .26s cubic-bezier(.3,1.8,.6,1);pointer-events:none;z-index:2}
 .card{position:relative;background:var(--paper);color:#241a52;border-radius:24px;padding:18px 16px;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 8px 0 #0004,0 20px 40px #0006;animation:pop .35s cubic-bezier(.2,1.5,.4,1)}
 @keyframes pop{from{transform:translateY(16px) scale(.96)}}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}

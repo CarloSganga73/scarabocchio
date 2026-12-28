@@ -20,7 +20,7 @@ const quanti=()=>S.giocatori.length<=3?2:1;
 function controlla(){if(S.phase!=="scrivi"||!scrittori().every(g=>S.indizi[g.id]))return;
  const l=scrittori().flatMap(g=>S.indizi[g.id].map(t=>({t}))),conta={};l.forEach(x=>conta[norma(x.t)]=(conta[norma(x.t)]||0)+1);
  S.lista=mescola(l.map(x=>({t:x.t,via:conta[norma(x.t)]>1})));S.phase="confronta";swoosh()}
-function chiudi(esito){S.esito=esito;S.phase="esito";if(esito==="giusta"){S.punti++;confetti(90);evviva()}else if(esito==="sbagliata")buzz();
+function chiudi(esito){S.esito=esito;S.phase="esito";if(esito==="giusta"){S.punti++;confetti(90);evviva()}else if(esito==="sbagliata")buzz(0);
  // sbagliando si perde anche la carta dopo
  S.prossima=S.carta+(esito==="sbagliata"?2:1)}
 function azione({id},d){const io=id===indovino().id,testi=d.testi;

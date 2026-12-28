@@ -4,17 +4,17 @@ import {btn,el} from "./ui.js";
 import {VERSIONE} from "./versione.js";
 const TAB=["Al via tutte le pedine sono sulla prima casella. Il colore della casella dice la categoria: persone, animali e luoghi; oggetti; azioni; difficile; tutti giocano.",
  "Chi è di turno guarda la parola tenendo premuto, poi tocca «Via!». Se il tempo finisce il turno passa alla squadra dopo.",
- "Se la squadra indovina tira il dado, avanza e gioca ancora.",
+ "Se la squadra indovina, il suo personaggio tira il dado, avanza e si gioca ancora.",
  "Nelle caselle «Tutti giocano» una persona per squadra lavora sulla stessa parola: la prima squadra che indovina tira il dado.",
  "Vince chi arriva sulla casella FINE e lì indovina ancora una parola."];
-const TEL="Con un telefono per squadra: chi disegna o mima tocca «Disegno io» o «Mimo io». Quando tutti sono pronti la parola compare per 5 secondi e il tempo parte da solo. «Indovinato!» ferma il tempo e si conferma dal telefono principale, che gioca per le squadre senza altri telefoni.";
+const TEL="Con un telefono per squadra: chi disegna o mima tocca «Disegno io» o «Mimo io». Quando tutti sono pronti la parola compare per 5 secondi e il tempo parte da solo. «Indovinato!» ferma il tempo e si conferma dal telefono principale, che gioca per le squadre senza altri telefoni. Se vuoi giocare con una squadra precisa, sceglila sotto il QR: «Questo telefono gioca con».";
 const I={
  D:{serve:"2-4 squadre, carta e matite. Un telefono basta.",scopo:"Fai indovinare la parola alla tua squadra disegnando.",regole:TAB,vietato:"Niente lettere, numeri, parole o gesti.",telefoni:TEL},
  M:{serve:"2-4 squadre. Un telefono basta.",scopo:"Fai indovinare la parola alla tua squadra mimando.",regole:TAB,vietato:"Niente parole, suoni o labiale.",telefoni:TEL},
  T:{serve:"2-4 squadre. Un telefono basta.",scopo:"Fai indovinare più parole possibile senza usare le 5 vietate.",
   regole:["Chi descrive ha la carta; un avversario la controlla.","Indovinata: +1. Parola vietata: BUZZ, −1. Passa: 0.","Dopo un BUZZ il pulsante si ferma per 3 secondi, così due avversari non tolgono due punti.",
    "«Contesta» ferma il tempo: si vede l'ultima carta e si decide se il punto resta. Ogni punto si contesta una volta sola.","Vince chi arriva al traguardo a giro completo, da solo in testa."],
-  vietato:"Niente parole vietate, loro parti, gesti o suoni.",telefoni:"Chi tocca «Descrivo io» riceve la carta, gli avversari vedono la carta e il BUZZ, i compagni solo il tempo."},
+  vietato:"Niente parole vietate, loro parti, gesti o suoni.",telefoni:"Chi tocca «Descrivo io» riceve la carta, gli avversari vedono la carta e il BUZZ, i compagni solo il tempo. Anche il telefono principale può stare in una squadra: si sceglie sotto il QR."},
  N:{serve:"2-6 giocatori, ognuno con il suo telefono.",scopo:"Tutti insieme calate le carte in ordine crescente, senza comunicare.",
   regole:["Le carte vanno da 1 a 100. Al primo livello ne avete una a testa, al secondo due, e così via.","Quando tutti toccano «Pronto» si comincia. Non ci sono turni: chi pensa di avere la più bassa la cala.",
    "Se qualcuno aveva una carta più bassa si perde una vita e le carte saltate si scartano.","Aiuto ⭐: se accettano tutti, ognuno scarta la sua carta più bassa, in vista.",

@@ -20,7 +20,7 @@ function cala(id,n){if(S.phase!=="gioco"||S.mani[id]?.[0]!==n||coda.some(c=>c.id
 function posa(id,n){S.mani[id].shift();S.pila=n;const saltate=[];
  for(const g of S.giocatori)while(S.mani[g.id][0]<n)saltate.push({nome:g.nome,c:S.mani[g.id].shift()});
  S.errore=saltate.length>0;
- if(S.errore){S.vite--;S.scossa++;S.evento=`${nomeDi(id)} ha calato il ${n}, ma c'era di più basso: ${saltate.sort((a,b)=>a.c-b.c).map(x=>`${x.c} (${x.nome})`).join(", ")}. Una vita in meno.`;buzz()}
+ if(S.errore){S.vite--;S.scossa++;S.evento=`${nomeDi(id)} ha calato il ${n}, ma c'era di più basso: ${saltate.sort((a,b)=>a.c-b.c).map(x=>`${x.c} (${x.nome})`).join(", ")}. Una vita in meno.`;buzz(0)}
  else{S.evento=`${nomeDi(id)} ha calato il ${n}`;salto(n/10)}
  if(S.vite<=0)S.phase="perso";else finito()}
 function finito(){if(S.phase!=="gioco"||S.giocatori.some(g=>S.mani[g.id].length))return;

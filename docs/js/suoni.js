@@ -4,8 +4,35 @@ export function apri(){if(!ac)ac=new (window.AudioContext||window.webkitAudioCon
 export function vibra(v){if(navigator.vibrate)navigator.vibrate(v)}
 // metronomo, gong e dado tacciono se li suona già la TV
 export function silenzia(v){muto=v}
-export function buzz(){try{apri();const g=ac.createGain();g.gain.value=.45;g.connect(ac.destination);
- for(const hz of[220,233]){const o=ac.createOscillator();o.type="square";o.frequency.value=hz;o.connect(g);o.start();o.stop(ac.currentTime+.7)}}catch(e){}vibra([200,60,300])}
+// voce: una nota che passa per i punti [secondi,hertz]; filtro: [tipo,hertz,q]
+function voce(tipo,punti,dur,vol,da,filtro){const t=ac.currentTime+(da||0),o=ac.createOscillator(),g=ac.createGain();o.type=tipo;
+ punti.forEach(([s,hz],i)=>{if(i)o.frequency.linearRampToValueAtTime(hz,t+s);else o.frequency.setValueAtTime(hz,t)});
+ g.gain.setValueAtTime(vol,t);g.gain.setValueAtTime(vol,t+dur*.8);g.gain.linearRampToValueAtTime(.001,t+dur);
+ if(filtro){const f=ac.createBiquadFilter();f.type=filtro[0];f.frequency.value=filtro[1];f.Q.value=filtro[2]||1;o.connect(f);f.connect(g)}else o.connect(g);
+ g.connect(ac.destination);o.start(t);o.stop(t+dur)}
+// i suoni del BUZZ, uno a caso ogni volta. Il primo è quello classico, usato anche per gli errori degli altri giochi
+const BUZZ=[
+ ()=>{voce("square",[[0,220]],.7,.4);voce("square",[[0,233]],.7,.4)},
+ // sirena
+ ()=>{voce("triangle",[[0,600],[.25,1050],[.5,600],[.75,1050],[1,600]],1,.6);voce("square",[[0,300],[.25,525],[.5,300],[.75,525],[1,300]],1,.12)},
+ // clacson
+ ()=>{for(const hz of[349,440]){voce("square",[[0,hz]],.16,.3);voce("square",[[0,hz]],.55,.3,.24)}},
+ // trombetta stonata
+ ()=>{[311,294,277].forEach((hz,i)=>voce("sawtooth",[[0,hz*.94],[.06,hz]],.19,.6,i*.2,["lowpass",1300,3]));voce("sawtooth",[[0,262],[.15,250],[.3,262],[.45,240],[.65,205]],.65,.6,.6,["lowpass",1100,3])},
+ // papera
+ ()=>{[0,.2,.4].forEach(s=>voce("sawtooth",[[0,290],[.05,350],[.15,215]],.16,1.6,s,["bandpass",1150,3]))},
+ // molla
+ ()=>{const p=[];for(let i=0;i<15;i++)p.push([i*.06,420+i*14+(i%2?1:-1)*300*(1-i/15)]);voce("triangle",p,.9,.7)},
+ // pernacchia
+ ()=>{const p=[];for(let i=0;i<30;i++)p.push([i*.03,58+Math.random()*52+(i>22?(i-22)*7:0)]);voce("sawtooth",p,.9,.68,0,["lowpass",750,2])},
+ // gong
+ ()=>{for(const [f,v] of [[131,.45],[262,.3],[394,.2],[627,.12]])note(f,1.5,v)}];
+export const SUONI_BUZZ=BUZZ.length;
+let ultimoBuzz=-1;
+// mai lo stesso due volte di fila; prima: l'ultimo sentito, se lo ha suonato un altro telefono
+export function buzzACaso(prima){if(prima===undefined)prima=ultimoBuzz;let k;do k=Math.random()*BUZZ.length|0;while(k===prima);ultimoBuzz=k;return k}
+// k: quale suono; senza, uno a caso
+export function buzz(k){try{apri();(BUZZ[k===undefined?buzzACaso():k]||BUZZ[0])()}catch(e){}vibra([200,60,300])}
 export function boom(){try{apri();const len=ac.sampleRate*1.6|0,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);let v=0;
  for(let i=0;i<len;i++){v=(v+(Math.random()*2-1)*.25)*.97;d[i]=Math.max(-1,Math.min(1,v*2.5))*(1-i/len)**2}const s=ac.createBufferSource();s.buffer=buf;s.connect(ac.destination);s.start()}catch(e){}vibra([600,100,400])}
 // metronomo: un colpo al secondo, poi accelera negli ultimi 15 secondi
