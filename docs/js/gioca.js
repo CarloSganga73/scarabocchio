@@ -72,4 +72,6 @@ function tempo(){const ora=Date.now(),o=p.querySelector(".tempo"),b=$("b");
  // se il telefono principale sparisce la carta non resta in vista oltre il turno
  if(m&&["carta","parola","disegna"].includes(m.t)&&ora>scade+2000){m={...m,t:"attesa",testo:"In attesa del telefono principale…",contesta:0};firma="";disegna()}}
 setInterval(tempo,100);
+// copia salvata del sito: chi entra solo dal QR può ricaricare anche se il sito non risponde
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 $("aiuto").onclick=()=>istruzioni(m?.gioco);$("versione").textContent="Versione "+VERSIONE;

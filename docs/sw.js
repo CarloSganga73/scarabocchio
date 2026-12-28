@@ -1,4 +1,4 @@
-const C="scarabocchio-v16",F=["./","index.html","manifest.json","icon-192.png","icon-512.png","buzzer.html","gioca.html","tv.html","tv.css","mqtt.min.js","qr.js","style.css","fonts/lilita-400.woff2","fonts/fredoka-400.woff2","fonts/fredoka-700.woff2",
+const C="scarabocchio-v17",F=["./","index.html","manifest.json","icon-192.png","icon-512.png","buzzer.html","gioca.html","tv.html","tv.css","mqtt.min.js","qr.js","style.css","fonts/lilita-400.woff2","fonts/fredoka-400.woff2","fonts/fredoka-700.woff2",
 "js/main.js","js/stato.js","js/ui.js","js/suoni.js","js/rete.js","js/dati.js","js/telefoni.js","js/tabellone.js","js/gioca.js","js/tv.js","js/mqtt-mini.js","js/giochi/squadre.js","js/giochi/disegno.js","js/giochi/vietate.js","js/giochi/intruso.js","js/giochi/bomba.js","js/giochi/numeri.js","js/giochi/unico.js","js/persone.js","js/viste.js","js/indizi.js","js/istruzioni.js","js/versione.js"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:"reload"}))))));
 // via le cache vecchie: senza rete si deve aprire l'ultima versione vista

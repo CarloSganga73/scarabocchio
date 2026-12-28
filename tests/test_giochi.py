@@ -463,6 +463,16 @@ async def senza_rete(t):
     finally:s.terminate();s.wait()
     await t.p.reload();await t.tocca("Disegno");await t.tocca("Inizia");await t.p.get_by_text("Turno di").wait_for()
 
+async def sito_fermo(t,z):
+    """Chi è entrato solo dal QR ricarica la pagina con il sito spento e ritrova la partita."""
+    stanza=await apri_stanza(t,"Numeri in silenzio");await t.p.locator("#mioNome").fill("Ida");s=server(8897);aspetta_porta(8897)
+    try:
+        await z.apri("http://127.0.0.1:8897/gioca.html#"+stanza,sw="allow");await z.p.locator("#nome").fill("Zoe");await z.tocca("Entra");await z.p.locator("#squadra").wait_for()
+        await t.tocca("Cominciamo (2 giocatori)");await t.tocca("Pronto");await z.tocca("Pronto");await t.fase("gioco");await mani(t,[33],[44]);await vede(z,"Cala il 44")
+        await asyncio.wait_for(z.p.evaluate("navigator.serviceWorker.ready.then(r=>new Promise(k=>{const f=()=>r.active?.state==='activated'?k():setTimeout(f,50);f()}))"),8)
+    finally:s.terminate();s.wait()
+    await z.p.reload();await vede(z,"Cala il 44");await t.tocca("Cala il 33");await vede(z,"Ida ha calato il 33")
+
 async def modulo_perso(t):
     """Se un modulo non arriva la pagina lo dice, invece di restare vuota."""
     await t.apri();await t.p.route("**/js/suoni.js",lambda r:r.abort());await t.p.reload()
@@ -474,7 +484,7 @@ async def modulo_perso(t):
     t.errori.clear()
 
 PROVE={f.__name__:f for f in (disegno,mimo,intruso,bomba,vietate,squadre,buzzer,pausa_buzz,contesta,disegnatori,un_telefono_per_squadra,senza_telefoni,tv,tv_qr,sintassi_tv,buzzer_da_solo,senza_rete,modulo_perso,
- numeri,numeri_principale,unico,unico_in_tre,intruso_telefoni,tv_persone,guida,versione,risposta_persa)}
+ numeri,numeri_principale,unico,unico_in_tre,intruso_telefoni,tv_persone,guida,versione,risposta_persa,sito_fermo)}
 
 async def main(nomi):
     async with async_playwright() as p:
