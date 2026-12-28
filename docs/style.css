@@ -76,3 +76,6 @@ button.indizio{font-size:1.3rem}button.via{text-decoration:line-through;opacity:
 button.tondo{align-self:center;width:min(62vw,38vh);aspect-ratio:1;border-radius:50%;border:12px solid #0002;background:radial-gradient(circle at 35% 30%,#ff7b7b,#e11d2e 55%,#8f0d18);font:400 min(12vw,3.6rem) Lilita,system-ui;box-shadow:0 14px 0 #5c0710;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 button.tondo:active{transform:translateY(12px);box-shadow:0 2px 0 #5c0710}button.tondo.fermo{filter:grayscale(1) brightness(.75);transform:translateY(12px);box-shadow:0 2px 0 #333}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* reazioni dal telefono di un giocatore */
+.reazioni{display:flex;gap:8px;justify-content:center;border-top:2px dashed #ddd5ff;padding-top:12px}.reazioni button{flex:1;padding:4px}.reazioni svg{display:block;width:36px;height:36px;margin:auto}.reazioni .tocco svg{animation:tocco .5s}
+@keyframes tocco{40%{transform:translateY(-14px) scale(1.4)}}

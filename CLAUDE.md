@@ -21,20 +21,22 @@ Sito statico (HTML, CSS, JS senza build), pubblicato con GitHub Pages dalla cart
 - `docs/js/`: moduli JavaScript nativi, senza build
   - `main.js` avvio e scelta della schermata; `stato.js` partita in corso (`S`, si sostituisce con `setS`) e `render()`
   - `telefoni.js` telefoni e TV collegati, QR, invio delle viste; ogni gioco si registra con `registra`
-  - `ui.js` pulsanti, timer, coriandoli; `suoni.js`; `rete.js` collegamento MQTT; `dati.js` parole, carte, luoghi, sillabe; `tabellone.js` caselle, pedine, dado e andature; `avatar.js` personaggi disegnati (con `docs/avatar.css`, animazioni uguali su telefoni e TV); `versione.js`; `istruzioni.js` foglio con le regole di ogni gioco (pulsante "?")
+  - `ui.js` pulsanti, timer, coriandoli; `suoni.js`; `rete.js` collegamento MQTT; `dati.js` parole, carte, luoghi, sillabe; `tabellone.js` caselle, pedine, dado e andature; `avatar.js` personaggi disegnati (con `docs/avatar.css`, animazioni uguali su telefoni e TV); `reazioni.js` disegni e volo delle reazioni; `premi.js` conteggi della partita (`S.teams[i].c`, `S.dita`) e premi finali, solo sul principale; `versione.js`; `istruzioni.js` foglio con le regole di ogni gioco (pulsante "?")
   - giochi a giocatori singoli: `persone.js` (chi gioca e schermata del principale), `viste.js` (schermate, le stesse sul principale e su `gioca.js`), `indizi.js` (indizi validi e uguali)
   - `giochi/`: `squadre.js` (preparazione), `disegno.js` (anche Mimo), `vietate.js`, `intruso.js`, `bomba.js`, `numeri.js`, `unico.js`
   - `gioca.js`, `tv.js`: le altre due pagine; `mqtt-mini.js`: client MQTT per la TV, perché `mqtt.min.js` usa sintassi recente
-- La TV ha spesso un browser vecchio: `tv.js`, `mqtt-mini.js`, `rete.js`, `suoni.js`, `tabellone.js`, `dati.js`, `versione.js`, `avatar.js`, `tv.css` e `avatar.css` evitano la sintassi recente (lo controlla la prova `sintassi_tv`)
+- La TV ha spesso un browser vecchio: `tv.js`, `mqtt-mini.js`, `rete.js`, `suoni.js`, `tabellone.js`, `dati.js`, `versione.js`, `avatar.js`, `reazioni.js`, `tv.css` e `avatar.css` evitano la sintassi recente (lo controlla la prova `sintassi_tv`)
 - `docs/sw.js`, `manifest.json`: PWA (rete prima, cache se offline); la copia la creano la pagina principale e `gioca.html`
 - `docs/mqtt.min.js` (MQTT.js, MIT), `qr.js` (qrcode-generator, MIT), `fonts/` (Lilita One e Fredoka, OFL)
 
 ## Giochi
 - **Disegno / Mimo**: 2-4 squadre, 30 caselle, categorie P, O, A, D, T (tutti giocano). Se si indovina si tira il dado e si continua, altrimenti passa il turno. Sulla casella finale vince chi indovina ancora. La parola si vede tenendo premuto. Turni di 30, 60 o 90 s. Il personaggio della squadra lancia il dado e avanza con un'andatura a caso, la stessa su telefono e TV (`S.tiro.stile`); con 1 inciampa, con 6 esulta, chi è già sulla casella si spaventa.
+  Caselle a sorpresa: sette per partita (`S.sorprese`), mai vicine, dalla 5 alla 27; si tolgono nella preparazione. Arrivandoci: scivolo (−3), molla (+3), scambio con un'altra squadra (non se è sulla casella finale) o sfida per il turno dopo (`S.sfida`). Mai due uguali di fila; se si finisce su un'altra casella a sorpresa non succede nulla.
 - **Parole vietate**: parola con 5 vietate. Indovinata +1, BUZZ -1, Passa 0. Traguardo 10, 20 o 30 punti; si decide a giro completo, con un primo posto unico.
 - **Numeri in silenzio**: 2-6 giocatori, tutti insieme. Carte da 1 a 100, tante a testa quanto il livello, da calare in ordine senza parlare. Fuori ordine: una vita in meno e le carte saltate si scartano. Aiuto: se accettano tutti, ognuno scarta la più bassa. Si vince a 12, 10 o 8 livelli (2, 3, 4+ giocatori).
 - **Indizio unico**: 3-7 giocatori, 13 carte, tutti insieme. Uno indovina, gli altri scrivono un indizio (due se si è in tre); quelli uguali spariscono, quelli simili si cancellano a mano. Giusta +1, passata 0, sbagliata si perde anche la carta dopo.
 - **L'intruso**: 3-12 giocatori, ruolo mostrato tenendo premuto (passandosi il telefono, o ognuno sul suo), timer di 4-10 minuti, voto e rivelazione.
+- **Premi** (Disegno, Mimo, Parole vietate): a fine partita almeno uno per squadra, al massimo quattro; a pari merito il premio non si assegna.
 - **La bomba**: sillaba casuale, scoppio tra 20 e 60 s; il ritmo del ticchettio non deve far capire quanto manca.
 
 ## Suoni
@@ -52,6 +54,7 @@ Topic `scarabocchio-gioco/<STANZA>/`:
 - `state` (dal principale, solo se c'è una TV): versione `v`, fase, squadre o giocatori, punti, posizioni, tempi. **Mai parole, carte, indizi, ruoli o luoghi in gioco**
 - `p/<id>` (dal principale, per un telefono): la vista da mostrare, `{t:"carta"|"disegna"|"attesa"|…}`; con `persona:true` è un gioco a giocatori singoli e basta il nome per entrare
 - `azione` (dai telefoni): `{id,tipo}` con `tipo` buzz, giusta, passa, contesta, io, via, pronto, indovinato, dado; Numeri: pronto, cala `{n}`, aiuto, accetta, rifiuta; Indizio unico: indizi `{testi}`, correggi, cambia, cancella `{k}`, mostra, giusta, sbagliata, passo, avanti; L'intruso: visto, vota, rivela; nuova. Per le carte anche `carta`, ignorata se non è quella in gioco
+- `reazione` (dai telefoni): `{id,k,sq}`, `k` posizione in `REAZIONI`. La TV le riceve direttamente, senza passare dal principale, che le conta soltanto; senza TV volano sul principale. Al massimo una ogni 0,6 s per telefono. La vista ha `reazioni:true` quando si possono mandare: mai a chi ha la carta o la parola, e nei giochi a giocatori singoli solo prima e dopo la partita, perché durante sarebbero segnali
 - I tempi (`left`, `wait`) sono durate in ms, mai orari: gli orologi dei telefoni possono essere sbagliati
 
 La TV aspetta nella stanza `TV<CODICE>` (4 caratteri, mostrati a schermo): il principale le manda `entra` `{stanza}`.

@@ -28,3 +28,20 @@ strong .av,b .av,small .av,button .av{display:inline-block;width:1.7em;height:1.
 .campione .av{width:130px;height:130px;margin:0 auto}
 .nomeSquadra{display:flex;align-items:center}.nomeSquadra input{min-width:0}
 .nomeSquadra button{flex:none;width:56px;min-height:52px;padding:4px;margin-right:8px}.nomeSquadra button .av{display:block;width:44px;height:44px;margin:0 auto}
+/* caselle a sorpresa: "?" al posto dell'icona, il colore resta quello della categoria */
+.sq em{display:none;font-style:normal}.sq.sorp svg{display:none}.sq.sorp em{display:block;font-size:2.3em;line-height:1;color:#fff;text-shadow:0 2px 0 #1d1446,2px 0 0 #1d1446,-2px 0 0 #1d1446,0 -2px 0 #1d1446}
+.annuncio{position:absolute;left:6%;right:6%;bottom:4%;z-index:6;padding:.6em 1em;border-radius:1em;background:#fffaf0;color:#241a52;border:4px solid #ff4f9a;text-align:center;box-shadow:0 10px 30px #000a;animation:annuncio .5s cubic-bezier(.2,1.6,.4,1)}
+.annuncio.su{bottom:auto;top:4%}.annuncio b{display:block;font:400 2em/1.1 Lilita,sans-serif;color:#d61f69}.annuncio span{font-weight:700}
+@keyframes annuncio{0%{transform:scale(.2) rotate(-12deg)}100%{transform:none}}
+.sfida{font-weight:700;padding:.4em .8em;border-radius:.8em;background:#ff4f9a;color:#fff}
+/* premi di fine partita */
+.premi{list-style:none;margin:0;padding:0;text-align:left}.premi li{display:flex;align-items:center;padding:.4em .7em;margin-top:.4em;border-radius:.8em;background:#b4a8ea55}
+.premi .av{flex:none;width:2.4em;height:2.4em;margin-right:.7em}.premi b,.premi small{display:block}
+/* reazioni: salgono dal basso; il pomodoro vola e si spiaccica */
+#cielo{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:20}
+.vola{position:absolute;bottom:8vh;width:15vmin;height:15vmin;animation:sale 3.2s ease-out both}.vola svg{display:block;width:100%;height:100%;overflow:visible}
+.vola>.av{position:absolute;right:-22%;bottom:-22%;width:55%;height:55%}
+.vola.lancio{bottom:auto;animation:none}.lancio .intero,.lancio .macchia{position:absolute;left:0;top:0}.lancio .macchia{opacity:0;animation:cola 2.7s .4s both}.lancio .intero{animation:tira .45s ease-in both}
+@keyframes sale{0%{transform:translateY(25vh) rotate(-14deg);opacity:0}12%{opacity:1}35%{transform:translateY(0) rotate(12deg)}70%{transform:translateY(-34vh) rotate(-10deg);opacity:1}100%{transform:translateY(-62vh) rotate(8deg);opacity:0}}
+@keyframes tira{0%{transform:translateY(80vh) scale(.6)}95%{opacity:1}100%{transform:scale(1.4) rotate(330deg);opacity:0}}
+@keyframes cola{0%{opacity:0;transform:scale(.5)}4%{opacity:1}10%{transform:scale(1.8)}65%{opacity:1;transform:translateY(12%) scale(1.6,1.8)}100%{opacity:0;transform:translateY(45%) scale(1.6,2)}}

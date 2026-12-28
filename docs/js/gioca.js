@@ -5,6 +5,7 @@ import {avatar} from "./avatar.js";
 import {buzz as suona,buzzACaso,vibra} from "./suoni.js";
 import {VISTE} from "./viste.js";
 import {istruzioni} from "./istruzioni.js";
+import {REAZIONI,disegno} from "./reazioni.js";
 import {VERSIONE} from "./versione.js";
 const stanza=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,""),s=codice(6),p=$("panel");
 let io={id:"",nome:"",sq:null,stanza},m=null,firma="",scade=0,fermo=0,conta=false,cambia=false,rete=null,ultimo=0,flash;
@@ -43,9 +44,14 @@ function scelta(){const v=$("nome")?.value??io.nome,attivo=document.activeElemen
 const parole=c=>{const k=el("");k.className="tcard";c.forEach((w,i)=>{if(!i){const h=document.createElement("h2");h.textContent=w;k.append(h,document.createElement("ul"))}else{const l=document.createElement("li");l.textContent=w;k.lastChild.append(l)}});return k};
 const testo=(t,cl)=>{const d=document.createElement("p");d.textContent=t;if(cl)d.className=cl;return d};
 const orologio=()=>{const d=testo("","big tempo");d.setAttribute("role","timer");return d};
+// reazioni: vanno alla TV, o al telefono principale se non c'è
+let ultimaReazione=0;
+function reazioni(){const d=el("");d.className="reazioni";d.setAttribute("role","group");d.setAttribute("aria-label","Reazioni");
+ REAZIONI.forEach(([nome],k)=>{const b=btn("",()=>{const ora=Date.now();if(ora-ultimaReazione<600)return;ultimaReazione=ora;rete.invia("reazione",{id:io.id,k,sq:m.persona?null:m.mia});
+   b.classList.remove("tocco");b.offsetWidth;b.classList.add("tocco")},"alt");b.innerHTML=disegno(k);b.setAttribute("aria-label",nome);d.append(b)});return d}
 function disegna(){$("squadra").hidden=true;
  if(m.persona){if(!io.nome||cambia)return scelta();
-  p.innerHTML="";const q=$("squadra");q.hidden=false;q.textContent=io.nome+" (cambia)";q.style.borderColor="#ffd23f";p.append(...VISTE[m.t](m,fai));return}
+  p.innerHTML="";const q=$("squadra");q.hidden=false;q.textContent=io.nome+" (cambia)";q.style.borderColor="#ffd23f";p.append(...VISTE[m.t](m,fai));if(m.reazioni)p.append(reazioni());return}
  if(!m.squadre){p.innerHTML="";p.append(testo(m.testo));return}
  if(m.mia==null||!io.nome||cambia)return scelta();
  p.innerHTML="";const q=$("squadra");q.hidden=false;q.textContent=io.nome+" · "+m.squadre[m.mia]+" (cambia)";q.insertAdjacentHTML("afterbegin",avatar(m.avatar?.[m.mia]??m.mia));q.style.borderColor=COL[m.mia];
@@ -61,8 +67,11 @@ function disegna(){$("squadra").hidden=true;
   parola:()=>[testo("La tua parola è"),testo(m.parola,"word"),orologio()],
   disegna:()=>[orologio(),...tieni("Tieni premuto per rivederla",()=>m.parola),btn("Indovinato!",()=>fai("indovinato"))],
   dado:()=>[testo("Bravi! Tocca a voi tirare","avviso"),btn("🎲 Tira il dado",()=>fai("dado"))]};
+ if(m.sfida)p.append(testo("🎯 "+m.sfida,"sfida"));
  p.append(...(V[m.t]||V.attesa)());
- if(m.contesta)p.append(btn("✋ Contesta l'ultimo punto ("+(m.contesta>0?"+":"−")+Math.abs(m.contesta)+")",()=>fai("contesta"),"alt"))}
+ (m.premi||[]).forEach(x=>p.append(testo("🏅 "+x.titolo,"big small"),testo(x.testo)));
+ if(m.contesta)p.append(btn("✋ Contesta l'ultimo punto ("+(m.contesta>0?"+":"−")+Math.abs(m.contesta)+")",()=>fai("contesta"),"alt"));
+ if(m.reazioni)p.append(reazioni())}
 $("squadra").onclick=()=>{cambia=!cambia;disegna()};
 function buzz(){const ora=Date.now();if(ora-ultimo<800||ora<fermo)return;ultimo=ora;const k=buzzACaso(m.suono);fai("buzz",{carta:m.id,suono:k});
  suona(k);document.body.classList.add("on");clearTimeout(flash);flash=setTimeout(()=>document.body.classList.remove("on"),700)}
@@ -71,7 +80,7 @@ function tempo(){const ora=Date.now(),o=p.querySelector(".tempo"),b=$("b");
  // pulsante grigio finché il telefono principale non accetta altri BUZZ
  if(b){const ms=Math.max(0,fermo-ora);conta=ms>1000||conta&&ms>0;b.classList.toggle("fermo",ms>0);const t=conta?String(Math.ceil(ms/1000)):"BUZZ!";if(b.textContent!==t)b.textContent=t}
  // se il telefono principale sparisce la carta non resta in vista oltre il turno
- if(m&&["carta","parola","disegna"].includes(m.t)&&ora>scade+2000){m={...m,t:"attesa",testo:"In attesa del telefono principale…",contesta:0};firma="";disegna()}}
+ if(m&&["carta","parola","disegna"].includes(m.t)&&ora>scade+2000){m={...m,t:"attesa",testo:"In attesa del telefono principale…",contesta:0,reazioni:false,sfida:""};firma="";disegna()}}
 setInterval(tempo,100);
 // copia salvata del sito: chi entra solo dal QR può ricaricare anche se il sito non risponde
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");

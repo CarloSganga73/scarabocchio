@@ -50,6 +50,12 @@ function glide(a,b,dur,vol,delay=0,type="sine"){try{apri();const t=ac.currentTim
 export function dado(){if(muto)return;let t=0;for(let k=0;k<11;k++){const f=300+Math.random()*700;glide(f,f*.6,.05,.4,t,"triangle");t+=.05+k*.012}glide(660,660,.1,.3,1.38,"triangle");glide(990,990,.25,.3,1.48,"triangle")}
 // "boing" che sale di tono a ogni casella
 export function salto(n){if(muto)return;const f=240*2**(n*2/12);glide(f,f*2.4,.18,.35);glide(f*2.4,f*1.6,.09,.2,.17)}
+// casella a sorpresa: rullo che sale e "?"
+export function sorpresa(){if(muto)return;for(let k=0;k<9;k++)glide(300+k*45,330+k*45,.06,.25,k*.07,"triangle");glide(740,740,.12,.3,.7,"triangle");glide(740,1250,.35,.3,.84,"triangle")}
+// un verso corto per ogni reazione, nell'ordine di reazioni.js
+const VERSI=[()=>{glide(900,300,.3,.12);glide(320,60,.22,.5,.36,"triangle")},()=>{for(let k=0;k<5;k++)glide(1500+Math.random()*700,500,.035,.3,k*.09,"square")},
+ ()=>{glide(520,780,.14,.2);glide(780,1040,.2,.2,.13)},()=>{for(let k=0;k<4;k++)glide(620-k*50,420-k*40,.1,.28,k*.13,"triangle")},()=>{glide(90,150,.5,.3,0,"sawtooth");glide(700,380,.4,.1,.55)}];
+export function reazione(k){if(!muto&&VERSI[k])VERSI[k]()}
 export function melodia(seq,type){let t=0;for(const [f,d] of seq){glide(f,f,d*1.6,.25,t,type);t+=d}}
 export function evviva(){melodia([[523,.09],[659,.09],[784,.09],[1047,.2]],"triangle")}
 export function vittoria(){melodia([[523,.15],[523,.15],[523,.15],[659,.3],[587,.15],[659,.15],[784,.6]],"square")}

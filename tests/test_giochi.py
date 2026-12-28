@@ -50,7 +50,7 @@ class Telefono:
         await self.p.get_by_text("A cosa giochiamo?").wait_for()
 
 async def tabellone(t,gioco):
-    await t.apri();await t.tocca(gioco);await t.tocca("Inizia")
+    await t.apri();await t.tocca(gioco);await t.tocca("Inizia");await t.js("(S.sorprese=[])")
     assert await t.tieni()==await t.js("S.word")
     prima=await t.js("S.word");await t.tocca("Cambia parola");assert await t.js("S.word")!=prima
     await t.tocca("Via!");await t.fase("draw");await t.scade();await t.fase("judge")
@@ -203,7 +203,7 @@ async def disegnatori(t,z,y,x):
     resta=await t.js("S.resta");await t.p.wait_for_timeout(1200);await t.tocca("Non vale");await t.fase("draw");assert resta-700<await t.js("S.end-Date.now()")<=resta
     await z.p.locator("#hold").wait_for();await z.tocca("Indovinato!");await t.tocca("Confermo");await t.fase("roll")
     # tira il dado chi ha vinto, dal suo telefono
-    await vede(y,"tira il dado");await z.tocca("Tira il dado");await t.p.wait_for_timeout(300);assert await t.js("S.teams[0].pos")>0
+    await vede(y,"tira il dado");await t.js("(S.sorprese=[])");await z.tocca("Tira il dado");await t.p.wait_for_timeout(300);assert await t.js("S.teams[0].pos")>0
     await t.p.locator("#reset:enabled").wait_for();await t.fase("word")
     # la parola del turno nuovo non arriva a chi non disegna
     await t.p.wait_for_timeout(200)
@@ -476,7 +476,7 @@ async def personaggi(t,v,z):
     await t.tocca("Inizia")
     for k in (t,v):await k.p.locator(".pawn svg[aria-label=Papera]").wait_for(state="attached")
     # con il 6 esulta, e chi era già sulla casella si spaventa: su telefono e TV
-    await t.js('(Object.assign(S,{turn:0,phase:"roll"}),S.teams[1].pos=6,save(),render())');await t.p.locator(".lanciatore svg[aria-label=Papera]").wait_for()
+    await t.js('(Object.assign(S,{turn:0,phase:"roll",sorprese:[]}),S.teams[1].pos=6,save(),render())');await t.p.locator(".lanciatore svg[aria-label=Papera]").wait_for()
     await v.p.get_by_text("tira il dado").first.wait_for()
     for k in (t,v):await k.p.evaluate("window.viste=new Set();new MutationObserver(l=>l.forEach(x=>{const e=x.target,s=e.querySelector('svg');viste.add(e.className+' '+(s?s.getAttribute('aria-label'):''))})).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']})")
     inizio=time.time()
@@ -488,6 +488,94 @@ async def personaggi(t,v,z):
     await t.js('(S.teams.forEach(x=>delete x.av),save())');await t.p.reload();await t.p.locator(".pawn svg[aria-label=Polpo]").wait_for(state="attached")
     await t.js('(Object.assign(S,{turn:1,phase:"end"}),save(),render())')
     for k in (t,v):await k.p.locator(".campione svg[aria-label=Gallina]").wait_for()
+
+# caselle su cui si trovano le pedine, come si vedono sullo schermo
+PEDINE="""()=>{const q=[...document.querySelectorAll('.sq')].map(x=>x.getBoundingClientRect());return [...document.querySelectorAll('.pawn')].map(p=>{const r=p.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return q.findIndex(c=>x>=c.x-9&&x<=c.right+9&&y>=c.y-9&&y<=c.bottom+9)})}"""
+
+async def arriva(t,v,caso,prima,titolo,dopo,trovata=""):
+    """Squadra 1 tira 2 da prima[0]; caso sceglie la sorpresa."""
+    await t.js(f'(Object.assign(S,{{turn:0,phase:"roll",trovata:"{trovata}",sorprese:[{prima[0]+2}]}}),S.teams.forEach((x,i)=>x.pos={prima}[i]),save(),render())')
+    await v.p.get_by_text("tira il dado").first.wait_for()
+    await t.p.evaluate("x=>{const r=Math.random,l=[.2,x];Math.random=()=>{const n=l.shift();if(!l.length)Math.random=r;return n};[...document.querySelectorAll('#panel button')].find(b=>b.textContent==='Tira il dado').click()}",caso)
+    for k in (t,v):await k.p.locator(".annuncio b",has_text=titolo).wait_for()
+    assert await t.js("S.teams.map(x=>x.pos)")==dopo  # salvata subito
+    await t.p.locator("#reset:enabled").wait_for();await v.p.locator("#scena").wait_for(state="hidden");await t.p.wait_for_timeout(500)
+    for k in (t,v):visto=await k.p.evaluate(PEDINE);assert visto==dopo and await k.p.locator(".annuncio,.pawn.mossa,.pawn.razzo").count()==0,(titolo,visto,dopo)
+
+async def sorprese(t,v,z):
+    """Ogni sorpresa porta le pedine dove dice, uguale su principale e TV."""
+    buone=lambda l:len(l)==7 and min(l)>=4 and max(l)<=26 and all(b-a>1 for a,b in zip(l,l[1:]))
+    await v.apri(URL+"tv.html",schermo=(1280,720));stanza=await apri_stanza(t,"Disegno");await t.p.locator("#codiceTv").fill(await v.testo("#codice"));await t.tocca("📺 Collega")
+    await t.p.get_by_text("TV collegata").wait_for();await entra(z,stanza,"Zoe","Squadra 1")
+    # si possono togliere, e la scelta resta per la volta dopo
+    await t.tocca("Caselle a sorpresa: sì");await t.p.reload();await t.tocca("Disegno");await t.p.get_by_role("button",name="Caselle a sorpresa: no").wait_for()
+    await t.tocca("Inizia");assert await t.js("S.sorprese")==[] and await t.p.locator(".sq.sorp").count()==0
+    await t.menu();await t.tocca("Disegno");await t.tocca("Caselle a sorpresa: no");await t.tocca("Inizia");scelte=await t.js("S.sorprese");assert buone(scelte),scelte
+    await v.p.locator(".sq.sorp").first.wait_for()
+    for k in (t,v):assert await k.p.evaluate("[...document.querySelectorAll('.sq')].flatMap((x,i)=>x.classList.contains('sorp')?[i]:[])")==scelte
+    assert all(buone(l) for l in await t.p.evaluate("async()=>{const m=await import('/js/giochi/disegno.js');return Array.from({length:300},m.caselleSorpresa)}"))
+    await arriva(t,v,0,[2,10],"Scivolo!",[1,10]);assert not await t.js("S.sfida")
+    await arriva(t,v,.3,[24,10],"Molla!",[29,10])
+    await arriva(t,v,.8,[2,10],"Scambio!",[10,4])
+
+async def sfida(t,v,z):
+    """La sfida si vede ovunque e dura un turno; le sorprese non si ripetono e lo scambio cerca qualcuno con cui farlo."""
+    await v.apri(URL+"tv.html",schermo=(1280,720));stanza=await apri_stanza(t,"Mimo");await t.p.locator("#codiceTv").fill(await v.testo("#codice"));await t.tocca("📺 Collega")
+    await t.p.get_by_text("TV collegata").wait_for();await entra(z,stanza,"Zoe","Squadra 1");await t.tocca("Inizia")
+    # nessuno con cui scambiarsi: l'altra squadra è sulla stessa casella o all'arrivo
+    for altra in (4,29):await arriva(t,v,.99,[2,altra],"Sfida!",[4,altra])
+    # mai due volte di fila la stessa
+    await arriva(t,v,0,[2,10],"Molla!",[7,10],"scivolo")
+    await arriva(t,v,.55,[2,10],"Sfida!",[4,10]);testo=await t.js("S.sfida");assert testo and testo in await t.testo("#panel .sfida")
+    for k in (z,v):await k.p.locator(".sfida",has_text=testo).wait_for()
+    await t.p.reload();assert testo in await t.testo("#panel .sfida")
+    await t.js('(S.phase="judge",S.early=false,save(),render())');await t.tocca("Non indovinata")
+    for k in (t,z,v):await k.p.locator(".sfida").wait_for(state="detached")
+
+async def reazioni(t,z,y,v):
+    """Le reazioni volano sulla TV, senza TV sul principale; chi gioca non le ha, e in Numeri nemmeno chi aspetta."""
+    stanza=await apri_stanza(t);await entra(z,stanza,"Zoe","Squadra 1");await entra(y,stanza,"Yuri","Squadra 2");await t.tocca("Inizia")
+    voli="window.voli=[];new MutationObserver(l=>l.forEach(x=>x.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains('vola'))voli.push([n.classList.contains('lancio'),(n.querySelector('.av')||n).getAttribute('aria-label')])}))).observe(document.body,{subtree:true,childList:true})"
+    await t.p.evaluate(voli);await vede(y,"Prepara il BUZZ");await y.tocca("Pomodoro")
+    await t.p.wait_for_function("voli.length===1");assert await t.p.evaluate("voli")==[[True,await t.p.evaluate("async()=>{const {S}=await import('/js/stato.js');return (await import('/js/avatar.js')).AVATAR[S.teams[1].av][0]}")]]
+    # tocchi a raffica: ne parte uno; il volo finisce da solo
+    await y.p.wait_for_timeout(700);await y.p.evaluate("()=>{for(let i=0;i<10;i++)document.querySelector('[aria-label=Cuore]').click()}");await t.p.wait_for_function("voli.length===2");await t.p.wait_for_timeout(400)
+    assert await t.p.evaluate("voli.length")==2 and await t.js("S.teams[1].c.tifo")==2;await t.p.locator("#cielo .vola").first.wait_for(state="detached")
+    assert await t.p.evaluate("async()=>{const {accetta:a}=await import('/js/reazioni.js');return [a(null),a({id:'x',k:9}),a({id:'x',k:'length'}),a({id:'x',k:-1}),a({k:0}),a({id:'x',k:0}),a({id:'x',k:1}),a({id:'y',k:1})]}")==[False]*5+[True,False,True]
+    # con la TV il principale conta soltanto
+    await v.apri(URL+"tv.html",schermo=(1280,720));await v.p.evaluate(voli);await t.tocca("Telefoni:");await t.p.locator("#codiceTv").fill(await v.testo("#codice"));await t.tocca("📺 Collega");await t.p.get_by_text("TV collegata").wait_for()
+    await v.p.locator("#audio").click();await v.p.get_by_text("Tocca a").first.wait_for();await y.tocca("Applausi");await v.p.wait_for_function("voli.length===1");await t.p.wait_for_timeout(300);assert await t.p.evaluate("voli.length")==2 and await t.js("S.teams[1].c.tifo")==3
+    # chi descrive e chi controlla no, chi indovina sì
+    await z.tocca("Descrivo io");await z.tocca("Via!")
+    for k in (z,y):await k.p.locator(".tcard").wait_for();assert await k.p.locator(".reazioni").count()==0
+    await t.menu();await t.tocca("Numeri in silenzio");await z.p.locator(".reazioni").wait_for();await t.tocca("Cominciamo (2 giocatori)")
+    for k in (z,y):await k.tocca("Pronto")
+    await t.fase("gioco");await z.p.get_by_text("Le tue carte").wait_for();assert await z.p.locator(".reazioni").count()==0
+    await t.js('(S.phase="perso",save(),render())');await z.tocca("Sonno");await v.p.wait_for_function("voli.length===2");assert (await v.p.evaluate("voli[1]"))==[False,None]
+
+async def premi(t,z,y,v):
+    """A fine partita ogni squadra ha almeno un premio, lo stesso su tutti gli schermi."""
+    stanza=await apri_stanza(t);await entra(z,stanza,"Zoe","Squadra 1");await entra(y,stanza,"<b>Yuri","Squadra 2");await t.tocca("Inizia")
+    await v.apri(URL+"tv.html",schermo=(1280,720));await t.tocca("Telefoni:");await t.p.locator("#codiceTv").fill(await v.testo("#codice"));await t.tocca("📺 Collega");await t.p.get_by_text("TV collegata").wait_for()
+    await z.tocca("Descrivo io");await z.tocca("Via!");await y.p.locator("#b").click();await t.p.wait_for_timeout(300);assert await t.js("[S.teams[0].c.buzz,Object.values(S.dita)[0].n]")==[1,1]
+    # il BUZZ annullato non conta per i premi
+    await z.tocca("Contesta");await t.tocca("Annulla il punto");await t.fase("tplay");assert await t.js("[S.teams[0].c.buzz,Object.values(S.dita)[0].n,S.teams[0].c.contese]")==[0,0,1]
+    await y.p.locator("#b.fermo").wait_for();await y.p.locator("#b:not(.fermo)").wait_for();await y.p.wait_for_timeout(500);await y.p.locator("#b").click();await t.p.wait_for_timeout(1300)
+    for _ in range(2):await z.tocca("Indovinata");await z.p.wait_for_timeout(1700)
+    await z.tocca("Passa");await t.p.wait_for_timeout(300);await t.scade();await t.fase("tend");await t.js("(S.turn=1,S.teams[0].score=20,S.delta=2,save())");await t.tocca("Avanti");await t.fase("tover")
+    avuti=await t.p.locator(".premi b").all_inner_texts();assert avuti[1]=="Dito più veloce del BUZZ" and len(avuti)==4 and "<b>Yuri, 1 BUZZ" in await t.testo(".premi li:nth-child(2)"),avuti
+    await v.p.locator(".premi").wait_for();assert await v.p.locator(".premi b").all_inner_texts()==avuti
+    await vede(y,"Dito più veloce");await vede(z,avuti[0]);assert "Dito" not in await z.testo("#panel")
+    # Disegno: la parola indovinata più in fretta, dal gioco vero
+    await t.menu();await t.tocca("Disegno");await t.tocca("Inizia");await t.js("(S.sorprese=[])");await t.tocca("Continua senza telefoni");await t.tocca("Via!");parola=await t.js("S.word");await t.js("S.end-=9500");await t.tocca("Indovinata!");await t.tocca("Squadra 2")
+    assert await t.js("S.teams[1].c.parola")==parola and 9000<await t.js("S.teams[1].c.rapida")<13000
+    await t.js('(S.phase="end",save(),render())');testo=await t.testo(".premi li:nth-child(2)");assert "Più veloci della luce" in testo and f"«{parola}» in 1" in testo,testo
+    # ogni combinazione di conteggi: almeno un premio a testa, al massimo quattro, mai due uguali
+    brutti=await t.p.evaluate("""async()=>{const s=await import('/js/stato.js'),{premi}=await import('/js/premi.js'),r=n=>Math.random()*n|0,brutti=[];
+      for(let g=0;g<3000;g++){const n=2+r(3),teams=Array.from({length:n},()=>r(4)?{c:{tifo:r(5),raffica:r(4),contese:r(3),passa:r(3),buzz:r(3),sorprese:r(3),persi:r(3),tiri:r(4),somma:r(20),...(r(2)?{rapida:1+r(60000),parola:'x'}:{})}}:{});
+        s.setS({mode:'DMT'[r(3)],teams,dita:{a:{nome:'A',sq:r(4),n:r(3)},b:{nome:'B',sq:r(4),n:r(3)}}});const p=premi(),veri=p.filter(x=>x.titolo!=='Premio simpatia').map(x=>x.titolo);
+        if(p.length<n||p.length>4||teams.some((_,i)=>!p.some(x=>x.i===i))||new Set(veri).size!==veri.length||p.some(x=>/undefined|NaN|Infinity/.test(x.titolo+x.testo)||x.i>=n))brutti.push(JSON.stringify([s.S,p]))}
+      s.setS({mode:'D',teams:[{},{}]});if(premi().some(x=>x.titolo!=='Premio simpatia'))brutti.push('vuota');return brutti.slice(0,2)}""");assert not brutti,brutti
 
 async def andature(t):
     """Con ogni andatura la pedina arriva alla casella giusta e non le resta addosso nessuna animazione."""
@@ -514,7 +602,7 @@ async def suoni_buzz(t,z):
 
 async def sintassi_tv(t):
     """I file che girano sulla TV evitano la sintassi che i browser di qualche anno fa non leggono."""
-    for n in ("tv","mqtt-mini","rete","suoni","tabellone","dati","versione","avatar"):
+    for n in ("tv","mqtt-mini","rete","suoni","tabellone","dati","versione","avatar","reazioni"):
         codice=re.sub(r"//.*","",(docs/f"js/{n}.js").read_text(encoding="utf-8"))
         brutta=re.findall(r"\?\.[A-Za-z_(\[]|\?\?|\|\|=|&&=|catch\{|\.at\(|\.replaceAll\(|replaceChildren",codice);assert not brutta,(n,brutta)
     css="".join((docs/n).read_text(encoding="utf-8").split("*/",1)[1] for n in ("tv.css","avatar.css"))
@@ -560,19 +648,27 @@ async def modulo_perso(t):
     t.errori.clear()
 
 PROVE={f.__name__:f for f in (disegno,mimo,intruso,bomba,vietate,squadre,buzzer,pausa_buzz,contesta,disegnatori,un_telefono_per_squadra,senza_telefoni,tv,tv_qr,sintassi_tv,buzzer_da_solo,senza_rete,modulo_perso,
- numeri,numeri_principale,unico,unico_in_tre,intruso_telefoni,tv_persone,guida,versione,risposta_persa,sito_fermo,principale_in_squadra,personaggi,andature,suoni_buzz)}
+ numeri,numeri_principale,unico,unico_in_tre,intruso_telefoni,tv_persone,guida,versione,risposta_persa,sito_fermo,principale_in_squadra,personaggi,andature,suoni_buzz,sorprese,sfida,reazioni,premi)}
 
 async def main(nomi):
     async with async_playwright() as p:
-        b=await p.chromium.launch()
-        async def una(nome):
-            f=PROVE[nome];t=[Telefono(b) for _ in range(f.__code__.co_argcount)]
+        # un browser disegna tutte le sue pagine con un processo solo: con troppe pagine animate le attese scadono
+        browser=await asyncio.gather(*(p.chromium.launch() for _ in range(min(5,len(nomi)))));posti=asyncio.Semaphore(14)
+        async def una(k,nome):
+            f=PROVE[nome];t=[Telefono(browser[k%len(browser)]) for _ in range(f.__code__.co_argcount)]
             try:
-                await f(*t);errori=[e for x in t for e in x.errori]
+                async with posti:
+                    try:await f(*t)
+                    finally:
+                        for x in t:
+                            if getattr(x,"c",None):await x.c.close()
+                errori=[e for x in t for e in x.errori]
                 assert not errori,errori
                 print("ok     ",nome);return True
             except Exception as e:print("FALLITA",nome,"riga",[r.lineno for r in traceback.extract_tb(e.__traceback__) if r.filename==__file__][-1],"-",type(e).__name__,e,[x.errori for x in t]);return False
-        esiti=await asyncio.gather(*(una(n) for n in nomi));await b.close()
+        # prima quelle nuove, che durano di più
+        esiti=await asyncio.gather(*(una(k,n) for k,n in enumerate(reversed(nomi))))
+        for b in browser:await b.close()
     return all(esiti)
 
 if __name__=="__main__":
