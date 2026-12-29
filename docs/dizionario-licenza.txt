@@ -1,12 +1,18 @@
 dizionario.txt: elenco di parole italiane usato dal gioco Intreccio.
 
-Ricavato da Morph-it! versione 0.4.8, di Marco Baroni ed Eros Zanchetta
-(https://docs.sslmit.unibo.it/doku.php?id=resources:morph-it),
-distribuito con licenza Creative Commons Attribuzione - Condividi allo stesso modo 2.0
-(https://creativecommons.org/licenses/by-sa/2.0/) e GNU Lesser General Public License.
+Ricavato da due fonti:
 
-Modifiche: si tengono solo le forme da 3 a 12 lettere, senza accenti, lemmi e tratti grammaticali;
-tolti nomi propri, sigle, simboli e alcune forme straniere; aggiunte parole comuni che mancavano.
+- Morph-it! versione 0.4.8, di Marco Baroni ed Eros Zanchetta
+  (https://docs.sslmit.unibo.it/doku.php?id=resources:morph-it),
+  distribuito con licenza Creative Commons Attribuzione - Condividi allo stesso modo 2.0
+  (https://creativecommons.org/licenses/by-sa/2.0/), che permette di usare una versione successiva;
+- Wikizionario in italiano, di chi contribuisce al Wikizionario
+  (https://it.wiktionary.org/, copia scaricata il 29 dicembre 2026 da https://dumps.wikimedia.org/itwiktionary/),
+  distribuito con licenza Creative Commons Attribuzione - Condividi allo stesso modo 4.0.
 
-Anche questo elenco è distribuito con licenza Creative Commons Attribuzione - Condividi allo stesso modo 2.0.
+Modifiche: si tengono solo le forme da 3 a 12 lettere, senza accenti, definizioni, lemmi e tratti grammaticali;
+tolti nomi propri, sigle, simboli e alcune forme straniere; aggiunte altre parole comuni che mancavano.
+
+Questo elenco è distribuito con licenza Creative Commons Attribuzione - Condividi allo stesso modo 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/).
 La licenza riguarda solo l'elenco, non il codice del gioco.

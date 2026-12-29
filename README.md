@@ -6,6 +6,6 @@ Altri telefoni: si inquadra il QR e si sceglie la squadra, o si scrive solo il n
 
 Pubblicazione: GitHub, *Settings → Pages → Deploy from a branch*, ramo `main`, cartella `/docs`.
 
-Le parole di Intreccio vengono da Morph-it! (CC BY-SA 2.0): `docs/dizionario-licenza.txt`. L'elenco si rifà con `strumenti/dizionario.mjs`.
+Le parole di Intreccio vengono da Morph-it! e dal Wikizionario (CC BY-SA 4.0): `docs/dizionario-licenza.txt`. L'elenco si rifà con `strumenti/wikizionario.py` e `strumenti/dizionario.mjs`.
 
 Prova in locale: `python3 tests/sito.py` e apri http://localhost:8000

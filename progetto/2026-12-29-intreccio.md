@@ -67,6 +67,8 @@ fine la classifica e la parola migliore di ciascuno. Con un telefono solo mostra
   più il resto. 755 KB, 120 compressi.
 - `docs/dizionario-licenza.txt` con autori, licenza e modifiche fatte; citazione anche nelle istruzioni del gioco.
   La licenza riguarda l'elenco, non il codice.
+- Dalla v25 si aggiunge il **Wikizionario** in italiano (CC BY-SA 4.0): a Morph-it! mancavano troppe parole comuni.
+  L'elenco unito è CC BY-SA 4.0.
 - Lo prepara `strumenti/dizionario.mjs`, da lanciare a mano con il file di Morph-it!, che non va nel repository. Le
   aggiunte stanno in `strumenti/aggiunte.txt`, le parole da escludere in `strumenti/escluse.txt`.
 

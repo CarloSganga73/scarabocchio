@@ -25,7 +25,7 @@ Sito statico (HTML, CSS, JS senza build), pubblicato con GitHub Pages dalla cart
   - giochi a giocatori singoli: `persone.js` (chi gioca e schermata del principale), `viste.js` (schermate, le stesse sul principale e su `gioca.js`), `indizi.js` (indizi validi e uguali)
   - `giochi/`: `squadre.js` (preparazione), `disegno.js` (anche Mimo), `vietate.js`, `intruso.js`, `bomba.js`, `numeri.js`, `unico.js`, `intreccio.js`
   - Intreccio: `griglia.js` (gesti, percorsi, punti; anche sui telefoni), `dizionario.js` (griglie nuove e soluzioni, solo il principale)
-- `docs/dizionario.txt` (CC BY-SA 2.0, da Morph-it!): non si modifica a mano. Lo scrive `strumenti/dizionario.mjs`, con `aggiunte.txt` ed `escluse.txt` accanto. Il progetto del gioco è in `progetto/2026-12-29-intreccio.md`
+- `docs/dizionario.txt` (CC BY-SA 4.0, da Morph-it! e dal Wikizionario): non si modifica a mano. Lo scrive `strumenti/dizionario.mjs`, che vuole anche l'elenco di `strumenti/wikizionario.py`, con `aggiunte.txt` ed `escluse.txt` accanto. Il progetto del gioco è in `progetto/2026-12-29-intreccio.md`
   - `gioca.js`, `tv.js`: le altre due pagine; `mqtt-mini.js`: client MQTT per la TV, perché `mqtt.min.js` usa sintassi recente
 - La TV ha spesso un browser vecchio: `tv.js`, `mqtt-mini.js`, `rete.js`, `suoni.js`, `tabellone.js`, `dati.js`, `versione.js`, `avatar.js`, `reazioni.js`, `tv.css` e `avatar.css` evitano la sintassi recente (lo controlla la prova `sintassi_tv`)
 - `docs/sw.js`, `manifest.json`: PWA (rete prima, cache se offline); la copia la creano la pagina principale e `gioca.html`

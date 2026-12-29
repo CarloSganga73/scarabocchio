@@ -650,11 +650,11 @@ async def dizionario(t):
     """L'elenco di Intreccio è ben fatto e le soluzioni sono quelle che si trovano provando le parole una a una."""
     testo=(docs/"dizionario.txt").read_text(encoding="ascii");parole=[];w=""
     for n,resto in re.findall(r"([0-<])([a-z]*)",testo):w=w[:ord(n)-48]+resto;parole.append(w)
-    assert len(testo)==len(parole)+sum(len(x) for _,x in re.findall(r"([0-<])([a-z]*)",testo)) and parole==sorted(set(parole)) and len(parole)>280000
+    assert len(testo)==len(parole)+sum(len(x) for _,x in re.findall(r"([0-<])([a-z]*)",testo)) and parole==sorted(set(parole)) and len(parole)>450000
     assert all(3<=len(w)<=12 for w in parole);tutte=set(parole)
-    assert not {"zebra","capra","capre","giraffa","zenzero","lavabo","pioppo","mangiarlo","citta","perche","gatti","quadro"}-tutte and not {"roma","btp","aahhh","ahhh"}&tutte
+    assert not {"zebra","capra","capre","giraffa","zenzero","lavabo","pioppo","mangiarlo","citta","perche","gatti","quadro","aloe","boot","nerd","miao","dovunque","arrendersi","frattaglie"}-tutte and not {"roma","btp","the","and","sartee","aahhh","ahhh"}&tutte
     aggiunte={w for r in (root/"strumenti/aggiunte.txt").read_text(encoding="utf-8").splitlines() if not r.startswith("#") for w in r.split()};assert aggiunte<=tutte,aggiunte-tutte
-    assert "Zanchetta" in (docs/"dizionario-licenza.txt").read_text(encoding="utf-8")
+    licenza=(docs/"dizionario-licenza.txt").read_text(encoding="utf-8");assert "Zanchetta" in licenza and "Wikizionario" in licenza and "by-sa/4.0" in licenza
     await t.apri()
     r=await t.p.evaluate("""async()=>{const D=await import('/js/dizionario.js'),G=await import('/js/griglia.js');await D.carica();const fissa='qu a d r o i e o s t n a l p m e'.split(' ');
       const n=D.nuovaGriglia(),[a,b]=D.risolvi([fissa,n.g]);return{fissa,a,g:n.g,sol:n.sol,b,facili:n.sol.filter(w=>D.comuni().has(w)).length,strada:G.percorso(fissa,'quadro'),

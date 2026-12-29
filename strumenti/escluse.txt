@@ -1,6 +1,10 @@
-# Forme di Morph-it! da non accettare: sigle, versi e parole straniere poco usate. Una o più per riga.
+# Forme di Morph-it! e del Wikizionario da non accettare: sigle, versi e parole straniere poco usate. Una o più per riga.
 # Quelle senza vocali o con tre lettere uguali di fila le toglie già dizionario.mjs.
 cda pci spa ima aoh eoh ehe eih ueh ooh ohh uuh toh veh jena bob gip
 ayeh augh atout buhh buuh ebbeh embeh oohh uauuhh urrah nieh niet tieh vabboh book cert commis cow end extre femmes hit jelle
 kanak koine lob major majors mais onest out pac paces pack pages pcus peones polis rating ratios 
 sfi sin souk suk ubych ultim volees vox west won yeah yuppi yoghe
+# dal Wikizionario: sigle e parole corte solo inglesi o tedesche, che su una griglia si troverebbero a caso
+and ata ati ato auf bee bye die emo gal goi hip hot hum idi inv job kob lab lue par pei phi pot raw sdi sho sti the toc toi une wai wop
+baht bill cent cool fill free full gate gaza goth gray henry hora loop mach mine nand nasa pass sure some tank tape task tell thud trap urdu yard
+bitter board carter catch client clock cloud cross drain drink famous fetch grief growl paper patch pallet patos punch simply skater steep stick stomp switch twist weber
