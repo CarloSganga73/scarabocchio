@@ -14,10 +14,12 @@ const cuori=(s,n)=>n>0?s.repeat(n):"–";
 let bozza={parola:"",testi:[]};
 // Intreccio: le parole trovate restano su questo telefono (anche dopo una ricarica) e si mandano ogni tanto.
 // Se tornassero nella vista la schermata si ridisegnerebbe mentre si trascina il dito
-let mie={k:"",parole:[]},fine=0;
+// no: parole rifiutate, che a fine manche si possono accettare
+let mie={k:"",parole:[],no:[]},fine=0;
 export function fineLettere(t){fine=t}
 const chiave=m=>m.manche+m.g.join("");
-function riprendi(m){if(mie.k===chiave(m))return;mie={k:chiave(m),parole:[]};try{const x=JSON.parse(sessionStorage.getItem("scarLettere"));if(x?.k===mie.k)mie=x}catch(e){}}
+function riprendi(m){if(mie.k===chiave(m))return;mie={k:chiave(m),parole:[],no:[]};try{const x=JSON.parse(sessionStorage.getItem("scarLettere"));if(x?.k===mie.k)mie={...mie,...x}}catch(e){}}
+const ricorda=()=>{try{sessionStorage.setItem("scarLettere",JSON.stringify(mie))}catch(e){}},quante=()=>mie.parole.length+mie.no.length;
 const gettoni=(parole,cl)=>{const u=document.createElement("ul");u.className="gettoni";parole.forEach(([t,su])=>{const l=document.createElement("li");l.textContent=t;if(su)l.className=cl;u.append(l)});return u};
 const quanti=(n,uno,tanti)=>n+" "+(n===1?uno:tanti);
 export const VISTE={
@@ -50,22 +52,24 @@ export const VISTE={
  // Intreccio
  conto:m=>[p(m.titolo,"avviso"),p("Pronti? La griglia compare a tutti insieme."),orologio()],
  lettere(m,fai){riprendi(m);const buona=decifra(m.g,m.sol),conti=p("","conti"),scritta=p("","scritta"),box=el("");box.className="intreccio";scritta.setAttribute("role","status");
-  let lista=el(""),mandate=mie.parole.length?-1:0,quando=0;
-  const manda=()=>{mandate=mie.parole.length;quando=Date.now();fai("parole",{manche:m.manche,parole:mie.parole})};
+  let lista=el(""),mandate=quante()?-1:0,quando=0;
+  const manda=()=>{mandate=quante();quando=Date.now();fai("parole",{manche:m.manche,parole:mie.parole,no:mie.no})};
   const aggiorna=()=>{conti.textContent=quanti(mie.parole.length,"parola","parole")+" · "+quanti(mie.parole.reduce((s,w)=>s+punti(w),0),"punto","punti");const l=gettoni(mie.parole.map(w=>[w]));lista.replaceWith(l);lista=l};
   const dice=(t,c)=>{scritta.textContent=t;scritta.className="scritta "+c};
   const v=giocaGriglia(m.g,{cambia:t=>dice(t.toUpperCase(),""),fatta(w){const W=w.toUpperCase();
-   if(w.length<3)return dice("","");if(mie.parole.includes(w))return dice(W+" già trovata","gia");if(!buona(w))return dice(W+" non c'è","no");
-   mie.parole.unshift(w);try{sessionStorage.setItem("scarLettere",JSON.stringify(mie))}catch(e){}trovata(w.length);dice(`${W} +${punti(w)}`,"si");aggiorna()}});
+   if(w.length<3)return dice("","");if(mie.parole.includes(w))return dice(W+" già trovata","gia");if(!buona(w)){if(!mie.no.includes(w)){mie.no.unshift(w);mie.no.length=Math.min(mie.no.length,40);ricorda()}return dice(W+" non c'è","no")}
+   mie.parole.unshift(w);ricorda();trovata(w.length);dice(`${W} +${punti(w)}`,"si");aggiorna()}});
   const testa=riga(orologio(),conti);testa.classList.add("testa");box.append(testa,scritta,v.nodo,lista);aggiorna();
   // l'elenco parte al massimo ogni 3 secondi; a tempo scaduto la griglia si ferma da sola, e l'elenco lo chiede la vista «conta»
-  const giro=setInterval(()=>{if(!box.isConnected)return clearInterval(giro);if(Date.now()>=fine){clearInterval(giro);v.ferma();dice("Tempo!","");if(mandate!==mie.parole.length)manda();return}
-   if(mandate!==mie.parole.length&&Date.now()-quando>3000)manda()},100);return[box]},
- conta(m,fai){if(m.chiede){riprendi(m);setTimeout(()=>fai("parole",{manche:m.manche,parole:mie.parole,ultimo:true}))}return[p("Tempo!","big small"),p("Si contano le parole…","avviso")]},
+  const giro=setInterval(()=>{if(!box.isConnected)return clearInterval(giro);if(Date.now()>=fine){clearInterval(giro);v.ferma();dice("Tempo!","");if(mandate!==quante())manda();return}
+   if(mandate!==quante()&&Date.now()-quando>3000)manda()},100);return[box]},
+ conta(m,fai){if(m.chiede){riprendi(m);setTimeout(()=>fai("parole",{manche:m.manche,parole:mie.parole,no:mie.no,ultimo:true}))}return[p("Tempo!","big small"),p("Si contano le parole…","avviso")]},
  classifica(m,fai){const r=[p(m.titolo,"mut"),p(m.fine?"🏆 "+(m.vincitori.length>1?"Vincono insieme "+m.vincitori.join(" e "):"Vince "+m.vincitori[0]):"Risultato","big small")];
   if(m.nota)r.push(p(m.nota,"evento male"));
   m.righe.forEach(x=>{const d=el(""),n=p("","nome"),b=document.createElement("b");d.className="classifica"+(x.io?" io":"");b.textContent=x.nome;n.append(b,` +${x.punti} · totale ${x.totale}`);d.append(n,x.parole.length?gettoni(x.parole.map(([w,q,sola])=>[w+" "+q,sola]),"sola"):p("Nessuna parola","mut"));r.push(d)});
   r.push(p("In verde le parole trovate da una persona sola: valgono doppio.","mut"));
+  if(m.rifiutate.length){r.push(p("Rifiutate dal dizionario","avviso"),p(m.giudice?"Ne esiste qualcuna? Toccatela: vale lo stesso, anche nelle prossime partite. Un altro tocco la toglie.":"Se una esiste, si accetta dal telefono principale.","mut"));
+   if(m.giudice){const d=el("");d.className="gettoni";m.rifiutate.forEach(([w,si])=>{const b=btn((si?"✅ ":"")+w,()=>fai("vale",{parola:w}),"alt"+(si?" si":""));b.setAttribute("aria-pressed",si);d.append(b)});r.push(d)}else r.push(gettoni(m.rifiutate.map(([w,si])=>[(si?"✅ ":"")+w,si]),"sola"))}
   if(m.sfuggite.length)r.push(p("Nessuno ha visto…","avviso"),gettoni(m.sfuggite.map(w=>[w])));
   if(m.gioca)r.push(una(m.fine?"Un'altra partita":"Prossima manche",()=>fai(m.fine?"nuova":"avanti")));return r},
  // L'intruso, con il ruolo su ogni telefono

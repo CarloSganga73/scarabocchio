@@ -652,7 +652,7 @@ async def dizionario(t):
     for n,resto in re.findall(r"([0-<])([a-z]*)",testo):w=w[:ord(n)-48]+resto;parole.append(w)
     assert len(testo)==len(parole)+sum(len(x) for _,x in re.findall(r"([0-<])([a-z]*)",testo)) and parole==sorted(set(parole)) and len(parole)>280000
     assert all(3<=len(w)<=12 for w in parole);tutte=set(parole)
-    assert not {"zebra","capra","capre","giraffa","mangiarlo","citta","perche","gatti","quadro"}-tutte and not {"roma","btp","aahhh","ahhh"}&tutte
+    assert not {"zebra","capra","capre","giraffa","zenzero","lavabo","pioppo","mangiarlo","citta","perche","gatti","quadro"}-tutte and not {"roma","btp","aahhh","ahhh"}&tutte
     aggiunte={w for r in (root/"strumenti/aggiunte.txt").read_text(encoding="utf-8").splitlines() if not r.startswith("#") for w in r.split()};assert aggiunte<=tutte,aggiunte-tutte
     assert "Zanchetta" in (docs/"dizionario-licenza.txt").read_text(encoding="utf-8")
     await t.apri()
@@ -737,7 +737,13 @@ async def intreccio(t,z,y,v):
     await t.js("(S.end=Date.now()+300,render())");await t.fase("esito")
     # il telefono di Yuri non ha trovato niente, e a fine manche vale il suo elenco. STRA l'ha trovata solo Zoe: vale doppio
     assert await t.js("S.righe.map(r=>[r.nome,r.punti,r.totale])")==[["<b>Zoe",5,5],["Ida",1,1],["Yuri",0,0]],await t.js("JSON.stringify(S.righe)")
-    await vede(z,"stra 4");assert await z.p.locator(".sola").all_inner_texts()==["stra 4"];await v.p.locator(".persone li",has_text="STRA").wait_for()
+    # «Vale lo stesso»: la parola rifiutata si accetta dal principale, solo da lì, e si può ripensarci
+    await vede(z,"Rifiutate dal dizionario");assert await z.p.locator(".gettoni button").count()==0;assert await t.js("S.scartate[S.giocatori[1].id]")==["art"]
+    await z.p.evaluate("async x=>{const {collega}=await import('/js/rete.js');const id=JSON.parse(localStorage.scarGiocatore).id;const r=collega(x,['chi'],{messaggio(){},connesso(){r.invia('azione',{id,tipo:'vale',parola:'art'})}})}",stanza);await t.p.wait_for_timeout(400);assert await t.js("S.righe[0].punti")==5
+    await t.p.get_by_role("button",name="art",exact=True).click();assert await t.js("[S.righe[0].punti,S.righe[0].totale,localStorage.scarAmmesse]")==[7,7,'["art"]'];await vede(z,"art 2")
+    await t.p.get_by_role("button",name="✅ art").click();assert await t.js("[S.righe[0].totale,localStorage.scarAmmesse]")==[5,"[]"]
+    await t.p.get_by_role("button",name="art",exact=True).click();assert await t.js("S.righe[0].totale")==7;await z.p.wait_for_timeout(600)
+    await vede(z,"stra 4");assert await z.p.locator(".sola").all_inner_texts()==["stra 4","art 2","✅ art"];await v.p.locator(".persone li",has_text="STRA").wait_for()
     # seconda manche, poi la terza finisce pari: si vince insieme
     await z.tocca("Prossima manche");await t.fase("conto");assert await t.js("[S.manche,S.trovate,S.righe]")==[2,{},None];await t.fase("play")
     await y.p.locator(".griglia").wait_for();assert await y.p.locator(".gettoni li").count()==0
@@ -758,9 +764,14 @@ async def intreccio_carta(t,v):
     for scritta,atteso,segnate in (("Stra","✅ STRA vale 2 punti",4),("trà ","✅ TRA vale 1 punto",3),("tarma","❌ TARMA non è sulla griglia",0),("art","❌ ART non è nel dizionario",3),("st","❌ Servono almeno 3 lettere",0),("<i>tra","❌ ITRA non è sulla griglia",0)):
         await t.p.locator("#contestata").fill(scritta);await t.tocca("Verifica");assert await t.testo("#verdetto")==atteso,(scritta,await t.testo("#verdetto"));assert await t.p.locator(".lettera.su").count()==segnate
     assert "strada" not in "".join(visti)
+    # parola che esiste ma manca: si accetta, e vale anche nelle griglie dopo; dalla preparazione si può togliere
+    await t.p.locator("#contestata").fill("tarma");await t.tocca("Verifica");assert not await t.p.locator("#vale").is_visible()
+    await t.p.locator("#contestata").fill("art");await t.tocca("Verifica");await t.tocca("Esiste: vale lo stesso");assert await t.testo("#verdetto")=="✅ ART vale 1 punto" and not await t.p.locator("#vale").is_visible()
+    assert await t.p.evaluate("async g=>(await import('/js/dizionario.js')).risolvi([g])[0].includes('art')",GRIGLIA)
     await t.tocca("Nuova griglia");await t.fase("play");assert await t.js("S.g.join()")!=",".join(GRIGLIA);await t.js("(S.end=Date.now()+300,render())");await t.fase("verifica")
     # senza dizionario si resta nella preparazione e si può riprovare; gli altri giochi non ne risentono
-    await t.menu();await t.p.route("**/dizionario.txt",lambda r:r.fulfill(status=503));await t.p.reload();await t.tocca("Intreccio");await t.tocca("Un telefono solo");await t.p.get_by_text("Il dizionario non si è caricato").wait_for()
+    await t.menu();await t.tocca("Intreccio");await t.p.get_by_text("Parole accettate da voi: 1").click();await t.tocca("art ✕");assert await t.p.locator("#ammesse").count()==0 and await t.js("localStorage.scarAmmesse")=="[]";await t.tocca("Tutti i giochi")
+    await t.p.route("**/dizionario.txt",lambda r:r.fulfill(status=503));await t.p.reload();await t.tocca("Intreccio");await t.tocca("Un telefono solo");await t.p.get_by_text("Il dizionario non si è caricato").wait_for()
     await t.p.unroute("**/dizionario.txt")
     # dizionario lento: se intanto si torna al menu la partita non parte da sola
     async def lento(r):await asyncio.sleep(.8);await r.continue_()

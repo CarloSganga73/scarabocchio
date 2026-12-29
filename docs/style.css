@@ -94,6 +94,7 @@ button.indizio{font-size:1.3rem}button.via{text-decoration:line-through;opacity:
 .intreccio{display:flex;flex-direction:column;gap:10px}.testa{align-items:center;flex-wrap:nowrap}.testa .tempo{font-size:2.3rem;line-height:1;text-align:left}.testa .conti{flex:1.6;text-align:right;font-weight:700}
 .scritta{height:42px;display:grid;place-items:center;border-radius:14px;background:#f1ecff;font:400 clamp(1.1rem,6vw,1.6rem) Lilita,system-ui;white-space:nowrap;overflow:hidden}.scritta.si{background:#17a34a;color:#fff}.scritta.gia{background:#ffe08a}.scritta.no{background:#ffd3dd;color:#a3134f}
 .gettoni{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.gettoni li{padding:3px 10px;border-radius:99px;background:#ece7ff}.gettoni .sola{background:#c9f5d9;font-weight:700}
+.gettoni button{min-height:44px;padding:4px 14px;border-radius:99px;font-size:1rem}.gettoni button.si{background:#c9f5d9}summary{min-height:44px;display:grid;place-items:center;font-weight:700;cursor:pointer}[hidden]{display:none!important}
 .classifica{padding:10px;border-radius:16px;border:2px solid #ddd5ff}.classifica.io{border-color:#f0327f}.classifica .nome{margin-bottom:6px;overflow-wrap:anywhere}.evento.bene{background:#c9f5d9;color:#0f5a2a}.verifica{flex-wrap:nowrap}.verifica button{flex:none}
 #codiceTv{text-transform:uppercase;text-align:center}
 .avviso{font-size:1.3rem;font-weight:700}.poco{color:#e11d48}

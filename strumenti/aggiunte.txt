@@ -49,3 +49,50 @@ monopattino monopattini triciclo tricicli casco caschi ginocchiera ginocchiere m
 maschera maschere pinna pinne ombrellone ombrelloni sdraio secchiello secchielli
 accappatoio accappatoi bavaglino bavaglini pannolino pannolini biberon ciuccio ciucci passeggino passeggini
 cerotto cerotti sciroppo sciroppi termometro termometri siringa siringhe pastiglia pastiglie
+# cibi, piante, animali, casa, oggetti, corpo, tempo e giochi: Morph-it! nasce da articoli di giornale e ne ha pochi
+abachi abaco abetaia aceri acero acquai acquaio acquerugiola agapanto agave agavi aglietto alabarda alabarde alice
+alici alno alopecia altea amaranto amarena amarene amaretti amaretto ambra anacardi anacardo anaconda anca anemone
+anemoni aneto anice appendino araucaria archibugio ariete arieti aringa aringhe arnica artemisia aspide aspidi
+assenzio aster astice astici astrolabio attizzatoio avena baccala bacherozzo badile badili balenottera balestre banner
+barbagianni bardana barracuda battipanni bavette beagle beccacce beccaccia begonia begonie bergamotto biacco
+biancospino bisce biscia blister boiler borragine bouganville bresaola bresaole brucola bruschetta bruschette bucaneve
+bucatini buganvillea bulldog burloso burraco burrata burrate cacatua cacio caciocavallo caciotta caciotte calendula
+calla calzascarpe campanula canasta canfora cannello capestro capibara caponata caponate caprifoglio cardamomo
+cardellini cardellino carlini carlino carpacci carpaccio carpino carrube cassapanca castagnette cedrata cernia cernie
+chihuahua chiurlo ciabattina cialda cialde ciccioli cicciottello cicerchia cicoria cicorie cicuta cince cincia
+cinciallegra cincilla cipollotti cipollotto citronella coala coccige cocciniglia codirosso colapasta collie collirio
+como compostiera copridivano copriletti copriletto coratella cotica cotiche cotogno couscous coyote crauti crescione
+crespella crespelle cric crisantemi crisantemo crocchetta crocchette crocus croissant crostini crostino crotalo
+culatello cumino curcuma curry dalia dalie decanter dinamo dingo doghi dogo dragoncello dugongo duodeno
+echinacea elleboro elsa else emu epidermide equiseto erbazzone erica eriche esofago euforbia faggeta faina faine
+falcetto farinata faringe farro fasciatoio federa federe fegatini fegatino felce felci fennec fermacarte ferula
+fettuccina fettuccine fiordalisi fiordaliso flipper folaga folaghe fonduta fondute fontina forcina forcine frappe
+frassini frassino fresia fresie frigobar fucsia fucsie galantina galaverna gancetto garganelli gazzosa gazzose gelsi
+gelso genziana gerbera gerbere ghiacciaia ghiandaia ghiandaie gianduia giara giare ginepro ginestra ginestre ginkgo
+girelle girocollo glutine gokart gorgonia gorgonzola gotta graminacea granella granseola grassottello gremolada
+groviera gruviera guacamole guantiera halibut herpes hockey husky ibis ibisco imbragatura imbragature incensiere
+indaco indivia indivie innaffiatoio intingoli intingolo iperico iride iris issopo jojoba karate kebab kefir labrador
+lamantini lamantino lampioncino lampreda laringe lauro lavabi lavabo lavelli lavello lime limoneto linguine loto lucci
+luccio lucherino luppolo madia madie maggiorana magli maglio malleolo malva malvasia malve mandragora mangusta
+manguste manioca marabu marasca margarina martinetto martora martore mazzafrusto mazzuola megattera melissa meninge
+meringa meringhe mezzelune mimosa mimose moffetta moffette mojito mollettone monile monili morsetti morsetto mostarda
+mostarde muffin mughetti mughetto mugo naselli nasello nasturzio nduja nenufar nespola nespole nespoli nespolo nibbi
+nibbio nocca nocche nodino nottolino nutria nutrie ocarina ocarine ombrelliera omeri omero ontani ontano orbettino
+orecchiette ortensia ortensie orticaria orzaiolo ossobuco otturatore otturatori ovoli ovolo paccheri palanca pancotto
+panforte pangolini pangolino panzerotti panzerotto papaia pappardelle paprika parannanza parapendio parrocchetto
+passiflora passito pastiera pastina pate peperonata pepiera pepiere pervinca petunia petunie pioppi pioppo
+piovasco piranha pirofila pirofile poggiapiedi poiana poiane polluce pomodorini pomodorino poncho portafoto portapenne
+pouf presina presine prostata provola provole provolone pruni pruno puff pungitopo puntaspilli quercioli quinoa
+raganella raganelle ramarri ramarro ranuncoli ranuncolo rapanelli rapanello raspe rauca rauche rauchi rauco
+ricciarelli ricciola ricino robinia robiola robiole rododendro roncola roncole rondone rondoni rosaspina rosolaccio
+rosolio rovere roveri rubamazzo sambuco sangria sanguinella saraghi sarago sardella scalogno scaloppina scaloppine
+scamorza scamorze scarola scendiletto scolapiatti scoliosi scolopendra scopetta scopini scopone scriccioli scricciolo
+segnalibri segnalibro seitan semola semolino sesamo sestante sestanti setter smartphone soppressata soprammobile sorbo
+sottopentola spatolina speck spezzatino spigole spillatrice spinone stadera stampini stendipanni stiletti stiletto
+stoccafisso stramonio strozzapreti strudel succhiello sudoku sughera suricato svasso svuotatasche tabarro
+tagliacarte tagliaunghie tahina tamerice terrier tirapugni toeletta tofu tombolone tortini tortino tortorella
+tortorelle tosaerba tracolle trenette tressette tritatutto trofie truogolo tsunami tuberosa ulna upupa upupe uretra
+valeriana vanghe vasai vasaio ventola ventole verbena vermicelli vermut verza verze vetrai vetraio viburno vincotto
+wasabi zabaione zabaioni zagara zampone zamponi zanzariera zanzariere zefiro zenzero zeppola zeppole zibibbo zigolo
+zinnia zuccotto zuppiera zuppiere
+asina asine piada piade racla racle
