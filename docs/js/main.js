@@ -16,7 +16,9 @@ import {VERSIONE} from "./versione.js";
 import {collegaTv,invia,prepara,riconnetti,scatola,scollega} from "./telefoni.js";
 function menu(p){$("wrap").hidden=true;p.append(el("<p>A cosa giochiamo?</p>"));
  for(const [k,i,t,d,c] of GAMES){const b=btn("",()=>{setG(k);render()},"game");b.style.background=c;b.innerHTML=`<i aria-hidden="true">${i}</i><span><b>${t}</b><small>${d}</small></span>`;p.append(b)}}
-function schermata(){stopTimer();if(!["draw","tplay","play"].includes(S?.phase))stopMetro();const p=$("panel");$("reset").hidden=!S;if(!G)prepara(null);
+// il turno di Parole vietate comincia dall'alto della pagina, anche se per toccare «Via!» si era scesi
+function inTurno(si){const c=document.documentElement.classList;if(si&&!c.contains("turno"))scrollTo(0,0);c.toggle("turno",si)}
+function schermata(){stopTimer();inTurno(S?.mode==="T"&&["tplay","tstop"].includes(S.phase));if(!["draw","tplay","play"].includes(S?.phase))stopMetro();const p=$("panel");$("reset").hidden=!S;if(!G)prepara(null);
  if(S?.giocatori){$("wrap").hidden=true;return schermataPersone(p)}
  dimentica();p.innerHTML="";
  if(!S&&!G){board();return menu(p)}

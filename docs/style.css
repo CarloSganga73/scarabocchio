@@ -61,6 +61,13 @@ input{font:700 1rem Fredoka,system-ui;width:100%;padding:12px 14px;border-radius
 .grande .tavolo .ring.small{width:64px;height:64px}.grande .tavolo .ring.small b{font-size:1.6rem}.grande .tavolo .tempo{font-size:2.2rem;margin:0}.grande .tavolo .avviso{font-size:1rem;margin:0}
 .grande .tavolo #b.tondo{width:100%;height:auto;aspect-ratio:auto;min-height:92px;border-radius:24px;font-size:2.2rem}.grande .tavolo button.buzz{min-height:62px}.gioca.on .tavolo{background:#e11d48}
 @media(orientation:landscape) and (max-height:500px){.grande .tavolo .tcard ul{flex-direction:row;flex-wrap:wrap;gap:0 24px;justify-content:center;font-size:1.5rem}.grande .tavolo .tcard h2{font-size:2.2rem;padding:4px}}
+/* schermi bassi: durante il turno il titolo lascia il posto ai pulsanti (la prova pulsanti_in_vista misura tutte le carte) */
+@media(max-height:760px){.turno header{display:none}.turno main{padding:8px 12px 12px;gap:10px}.turno .card{padding:10px 12px 14px;gap:8px}
+.turno .score{padding:3px 6px}.turno .score small{font-size:.8rem;line-height:1.25}.turno .score b{display:block;font-size:1.4rem;line-height:1.1}
+.tavolo{gap:8px}.tavolo .ring.small{width:56px;height:56px}.tavolo .ring.small b{font-size:1.4rem}
+.tavolo .tcard h2{font-size:1.6rem;line-height:1.15;padding:8px 54px;min-height:56px;display:grid;place-items:center}.tavolo .tcard ul{padding:4px 8px;font-size:clamp(1.1rem,3.4vh,1.35rem);line-height:1.35}
+.tavolo button{min-height:48px}.tavolo button.buzz{min-height:58px}}
+@media(max-height:560px){.gioca main{padding:62px 12px 8px;gap:8px}.gioca .card{padding:8px 10px 12px;gap:6px}}
 #ok{background:linear-gradient(#2fcf6f,#17a34a);box-shadow:0 5px 0 #0f6b31}
 button.buzz{min-height:78px;font:400 1.9rem Lilita,system-ui;background:linear-gradient(#ef4444,#c81e1e);box-shadow:0 5px 0 #7f1212}
 .game{display:flex;align-items:center;gap:14px;text-align:left;color:#1d1446;text-shadow:none;box-shadow:0 5px 0 #0003}

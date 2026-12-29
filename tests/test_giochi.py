@@ -625,6 +625,27 @@ async def ingrandisci(t,z,y):
     await z.c.close();await y.c.close();await t.p.wait_for_timeout(300);await t.tocca("Parole vietate");await t.tocca("Inizia");await t.p.set_viewport_size({"width":390,"height":700});await t.tocca("Via!");await t.p.locator(".tcard").wait_for()
     await t.tocca("Ingrandisci");assert await t.p.evaluate(dentro,"Passa") and await t.p.evaluate(dentro,"button.buzz");await t.tocca("Riduci");assert await t.p.evaluate(dentro,"Passa");await t.tocca("Ingrandisci");await t.tocca("Passa");await t.tocca("Riduci")
 
+async def pulsanti_in_vista(t,z):
+    """Con ogni carta, anche dal titolo lungo, sugli schermi piccoli i pulsanti del turno stanno tutti dentro."""
+    # restituisce la carta peggiore e di quanti pixel esce il pulsante più basso, ombra compresa
+    misura="""async quanti=>{const {CARDS}=await import('/js/parole.js'),h=document.querySelector('.tcard h2'),l=[...document.querySelectorAll('.tcard li')],b=[...document.querySelectorAll('.tavolo button:not(.lente)')].slice(0,quanti);let r=[-9999,''];
+      for(const c of CARDS){h.textContent=c[0];l.forEach((x,i)=>x.textContent=c[i+1]);const f=Math.max(...b.map(x=>x.getBoundingClientRect().bottom+5))-innerHeight;if(f>r[0])r=[f,c[0]]}return [...r,b.length]}"""
+    async def prova(k,quanti,misure):
+        for larga,alta in misure:
+            await k.p.set_viewport_size({"width":larga,"height":alta});fuori,carta,n=await k.p.evaluate(misura,quanti);assert fuori<=0 and n==quanti,(larga,alta,fuori,carta,n)
+    stanza=await apri_stanza(t,squadre=4);await entra(z,stanza,"Zoe","Squadra 1");await t.tocca("Inizia");await z.tocca("Descrivo io");await z.tocca("Via!");await z.p.locator(".tcard").wait_for()
+    await prova(z,2,((390,844),(360,640),(360,560),(320,520)))
+    # telefono solo, con quattro squadre e il pulsante per contestare: BUZZ, Indovinata, Passa, Contesta
+    await z.c.close();await t.menu();await t.tocca("Parole vietate");await t.p.get_by_role("button",name="4",exact=True).click();await t.tocca("Inizia");await t.tocca("Via!");await t.js("(S.end=Date.now()+600000)")
+    await t.tocca("Indovinata");await t.p.get_by_text("Contesta").wait_for();await prova(t,4,((390,844),(390,761),(390,760),(390,700),(360,640),(360,560)));await prova(t,3,((320,520),)) # sul più piccolo si può dover scorrere per contestare
+    await t.p.set_viewport_size({"width":360,"height":560});assert not await t.p.locator("h1").is_visible()
+    await t.tocca("Contesta");await t.fase("tstop");b=await t.p.get_by_role("button",name="Annulla il punto").bounding_box();assert b["y"]+b["height"]<=560,b
+    # fuori dal turno il titolo e le istruzioni tornano
+    await t.tocca("Il punto resta");await t.scade();await t.fase("tend");await t.p.locator("h1").wait_for();assert await t.p.locator("#aiuto").is_visible()
+    # chi era sceso per toccare «Via!» ricomincia dall'alto
+    await t.tocca("Avanti");await t.p.locator("#reset:enabled").wait_for();await t.p.evaluate("scrollTo(0,9999)");assert await t.p.evaluate("scrollY")>50
+    await t.tocca("Via!");await t.p.locator(".tcard").wait_for();assert await t.p.evaluate("scrollY")==0
+
 async def tabellone_vietate(t,v):
     """In Parole vietate la pedina fa una casella per punto, anche indietro, uguale su principale e TV."""
     await v.apri(URL+"tv.html",schermo=(1280,720));await apri_stanza(t);await t.p.locator("#codiceTv").fill(await v.testo("#codice"));await t.tocca("📺 Collega");await t.p.get_by_text("TV collegata").wait_for()
@@ -714,7 +735,7 @@ async def modulo_perso(t):
     t.errori.clear()
 
 PROVE={f.__name__:f for f in (disegno,mimo,intruso,bomba,vietate,squadre,buzzer,pausa_buzz,contesta,disegnatori,un_telefono_per_squadra,senza_telefoni,tv,tv_qr,sintassi_tv,buzzer_da_solo,senza_rete,modulo_perso,
- numeri,numeri_principale,unico,unico_in_tre,intruso_telefoni,tv_persone,guida,versione,risposta_persa,sito_fermo,principale_in_squadra,personaggi,andature,suoni_buzz,sorprese,sfida,reazioni,premi,elenchi,mazzo,ingrandisci,tabellone_vietate)}
+ numeri,numeri_principale,unico,unico_in_tre,intruso_telefoni,tv_persone,guida,versione,risposta_persa,sito_fermo,principale_in_squadra,personaggi,andature,suoni_buzz,sorprese,sfida,reazioni,premi,elenchi,mazzo,ingrandisci,pulsanti_in_vista,tabellone_vietate)}
 
 async def main(nomi):
     async with async_playwright() as p:
