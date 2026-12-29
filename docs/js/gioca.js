@@ -6,6 +6,7 @@ import {buzz as suona,buzzACaso,vibra} from "./suoni.js";
 import {VISTE} from "./viste.js";
 import {istruzioni} from "./istruzioni.js";
 import {REAZIONI,disegno} from "./reazioni.js";
+import {lente,tavolo} from "./scheda.js";
 import {VERSIONE} from "./versione.js";
 const stanza=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,""),s=codice(6),p=$("panel");
 let io={id:"",nome:"",sq:null,stanza},m=null,firma="",scade=0,fermo=0,conta=false,cambia=false,rete=null,ultimo=0,flash;
@@ -59,9 +60,9 @@ function disegna(){$("squadra").hidden=true;
   tempo:()=>[testo(m.testo,"avviso"),orologio()],
   io:()=>[testo("Tocca alla tua squadra. Chi descrive?","avviso"),btn("Descrivo io",()=>fai("io"))],
   via:()=>[testo("Quando parti vedi la carta: falla indovinare senza le 5 parole vietate.","avviso"),btn("Via! "+m.secs+" s",()=>fai("via")),btn("Non sono io",()=>fai("io"),"alt")],
-  carta:()=>{const r=[testo(m.buzz?"Sta descrivendo "+m.team:"Descrivi! Non dire queste parole"),orologio(),parole(m.c)];
-   if(m.buzz){const b=btn("BUZZ!",null,"tondo");b.id="b";b.onpointerdown=buzz;b.onclick=e=>{if(!e.detail)buzz()};return[...r,b]} // onclick: tastiera
-   const ok=btn("Indovinata +1",()=>fai("giusta",{carta:m.id}));ok.id="ok";return[...r,ok,btn("Passa",()=>fai("passa",{carta:m.id}),"alt")]},
+  carta:()=>{const r=[testo(m.buzz?"Sta descrivendo "+m.team:"Descrivi! Non dire queste parole"),orologio(),parole(m.c)];r[2].append(lente());
+   if(m.buzz){const b=btn("BUZZ!",null,"tondo");b.id="b";b.onpointerdown=buzz;b.onclick=e=>{if(!e.detail)buzz()};return[tavolo(...r,b)]} // onclick: tastiera
+   const ok=btn("Indovinata +1",()=>fai("giusta",{carta:m.id}));ok.id="ok";const due=el("");due.className="row";due.append(ok,btn("Passa",()=>fai("passa",{carta:m.id}),"alt"));return[tavolo(...r,due)]},
   stop:()=>[testo("✋ Tempo fermo","big small"),testo("Ultimo punto: "+(m.d>0?"+":"−")+Math.abs(m.d)+". Mettetevi d'accordo: decide il telefono principale."),parole(m.c)],
   pronto:()=>[testo(m.testo,"avviso"),m.io?testo("✅ Sei tu! Si parte quando tutti sono pronti."):"",btn(m.io?"Annulla":m.label,()=>fai("pronto"),m.io?"alt":"")],
   parola:()=>[testo("La tua parola è"),testo(m.parola,"word"),orologio()],

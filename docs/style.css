@@ -52,6 +52,15 @@ input{font:700 1rem Fredoka,system-ui;width:100%;padding:12px 14px;border-radius
 .tcard{border-radius:18px;overflow:hidden;border:3px solid #241a52;background:#fff}
 .tcard h2{margin:0;padding:10px;background:#241a52;color:#ffd23f;font:400 2rem Lilita,system-ui}
 .tcard ul{list-style:none;margin:0;padding:8px;font-weight:700;font-size:1.2rem;color:#c81e5b}
+/* tempo, scheda e pulsanti di Parole vietate; .grande li porta a tutto schermo */
+.tavolo{display:flex;flex-direction:column;gap:12px}.tavolo .tcard{position:relative}.tavolo .tcard h2{padding:10px 56px;overflow-wrap:anywhere}.tcard .lente{position:absolute;top:6px;right:6px;width:44px;height:44px;min-height:44px;padding:0;font-size:1.3rem}.tavolo .ring.small{width:76px;height:76px}.tavolo .ring.small b{font-size:1.8rem}
+.grande .tavolo{position:fixed;top:0;right:0;bottom:0;left:0;z-index:8;overflow:auto;gap:8px;padding:8px 12px 12px;background:#fffaf0;color:#241a52;text-align:center}
+.grande .tavolo>*{flex:none}.grande .tavolo .tcard{flex:1 0 auto;display:flex;flex-direction:column}
+.grande .tavolo .tcard h2{font-size:clamp(2.4rem,min(12vw,8vh),6rem);line-height:1.05;overflow-wrap:anywhere}
+.grande .tavolo .tcard ul{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;font-size:clamp(1.6rem,min(9.6vw,6vh),4.8rem);line-height:1.15}
+.grande .tavolo .ring.small{width:64px;height:64px}.grande .tavolo .ring.small b{font-size:1.6rem}.grande .tavolo .tempo{font-size:2.2rem;margin:0}.grande .tavolo .avviso{font-size:1rem;margin:0}
+.grande .tavolo #b.tondo{width:100%;height:auto;aspect-ratio:auto;min-height:92px;border-radius:24px;font-size:2.2rem}.grande .tavolo button.buzz{min-height:62px}.gioca.on .tavolo{background:#e11d48}
+@media(orientation:landscape) and (max-height:500px){.grande .tavolo .tcard ul{flex-direction:row;flex-wrap:wrap;gap:0 24px;justify-content:center;font-size:1.5rem}.grande .tavolo .tcard h2{font-size:2.2rem;padding:4px}}
 #ok{background:linear-gradient(#2fcf6f,#17a34a);box-shadow:0 5px 0 #0f6b31}
 button.buzz{min-height:78px;font:400 1.9rem Lilita,system-ui;background:linear-gradient(#ef4444,#c81e1e);box-shadow:0 5px 0 #7f1212}
 .game{display:flex;align-items:center;gap:14px;text-align:left;color:#1d1446;text-shadow:none;box-shadow:0 5px 0 #0003}

@@ -11,6 +11,7 @@ header{display:flex;align-items:center;height:9vh}h1{margin:0;flex:1;font:400 6.
 main{display:flex;height:84vh;align-items:center;justify-content:center;text-align:center}p{margin:0 0 1.6vh}
 #wrap{position:relative;flex:none;padding:1.6vh;border-radius:3vh;background:#ffffff14;border:1px solid #ffffff30}
 #board{position:relative;display:grid;grid-template-columns:repeat(6,14vh);grid-template-rows:repeat(5,14vh);grid-gap:1.2vh}
+#board.punti{grid-template-rows:none;grid-auto-rows:14vh}
 .sq{border-radius:2.2vh;color:#1d1446;display:flex;flex-direction:column;align-items:center;justify-content:center;background-image:linear-gradient(#fff9,#fff0 45%,#0002);box-shadow:0 .6vh 0 #0006;font:400 2.6vh Lilita,sans-serif}
 .sq svg{width:7vh;height:7vh;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.sq.now{outline:.6vh solid #fff}
 .pawn{position:absolute;left:0;top:0;width:6.6vh;height:7vh;border-radius:2.8vh 2.8vh 1.8vh 1.8vh;border:.4vh solid #fff;display:flex;align-items:center;justify-content:center;font:400 3vh Lilita,sans-serif;box-shadow:0 .8vh 1.2vh #0009;transition:transform .26s cubic-bezier(.3,1.8,.6,1);z-index:2}

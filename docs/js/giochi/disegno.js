@@ -1,6 +1,8 @@
 // Disegno e Mimo: tabellone, dado, parole. La parola può arrivare ai telefoni di chi disegna
 import {S,occupato,save,render,setOccupato} from "../stato.js";
-import {CAT,W} from "../dati.js";
+import {CAT} from "../dati.js";
+import {W} from "../parole.js";
+import {pesca} from "../mazzo.js";
 import {$,avatarDi,btn,confetti,el,esc,lock,name,ring,startTimer,stopTimer,tieni} from "../ui.js";
 import {dado,evviva,salto,sorpresa,swoosh,tock,vittoria} from "../suoni.js";
 import {avatar} from "../avatar.js";
@@ -9,10 +11,7 @@ import {giocaQui,invia,registra,telefono,telefoniDi} from "../telefoni.js";
 import {conta as segno,elencoPremi,premi} from "../premi.js";
 const mimo=()=>S.mode==="M";
 const cat=()=>PATH[S.teams[S.turn].pos];
-function pick(c){if(c==="T"){const k="POAD";c=k[Math.random()*4|0]}
- let free=W[c].filter(w=>!S.used.includes(w));
- if(!free.length){S.used=S.used.filter(w=>!W[c].includes(w));free=W[c]}
- const w=free[Math.random()*free.length|0];S.used.push(w);S.sub=c;return w}
+function pick(c){if(c==="T"){const k="POAD";c=k[Math.random()*4|0]}S.sub=c;return pesca("parole",W[c])}
 export const board=()=>tabellone($("board"),S?S.teams.map(t=>t.pos):[],S?S.turn:-1,S?S.teams.map((_,i)=>avatarDi(i)):[],S?.sorprese);
 // caselle a sorpresa: sette per partita, mai vicine, lontane da partenza e arrivo
 export function caselleSorpresa(){const l=[],c=Array.from({length:23},(_,k)=>k+4);

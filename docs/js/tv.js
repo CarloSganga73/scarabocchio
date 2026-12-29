@@ -5,7 +5,7 @@ import {CAT,COL,GAMES} from "./dati.js";
 import {codice,collega} from "./rete.js";
 import {apri,buzz,dado,evviva,gong,metro,reazione,salto,sorpresa,stopMetro,vittoria} from "./suoni.js";
 import {accetta,vola} from "./reazioni.js";
-import {cubo,tabellone,tiro} from "./tabellone.js";
+import {avanza,cubo,tabellone,tiro} from "./tabellone.js";
 import {VERSIONE} from "./versione.js";
 const $=i=>document.getElementById(i),s=codice(6);
 let io={id:codice(10),codice:codice(4),stanza:""},rete=null,d=null,firma="",scade=0,audio=false,anima=false,ultimoTiro=null,suonato=0;
@@ -29,9 +29,13 @@ function ricevi(m){const prima=d;d=m;const fine=Date.now()+(m.left||0);
  if(m.fase==="tiro"){if(prima&&!$("wrap").hidden&&m.tiro&&m.tiro.n!==ultimoTiro){ultimoTiro=m.tiro.n;lancia(m)}return}
  if(m.tiro)ultimoTiro=m.tiro.n;
  if(anima)return;const f=JSON.stringify(Object.assign({},m,{left:0}));if(f!==firma){firma=f;disegna(prima)}suoni()}
-async function lancia(m){anima=true;stopMetro();const c=$("scena");c.innerHTML="";const x=cubo(m.squadre[m.turno].av);c.append(x);c.hidden=false;x.offsetWidth;
+async function lancia(m){anima=true;stopMetro();const muti={dado(){},salto(){},sorpresa(){}};
+ // Parole vietate: niente dado, la pedina fa i passi dei punti presi nel turno
+ if(m.gioco==="T"){const n=m.tiro.a-m.tiro.da;lato([el("p","msg",nome(m.tiro.i)+(n>0?" avanza di ":" torna indietro di ")+Math.abs(n)),squadre(m.punti)]);
+  await avanza(null,m.tiro.i,m.tiro.da,m.tiro.a,0,audio?{salto}:muti,m.tiro.stile);anima=false;firma="";if(d.fase!=="tiro")ricevi(d);return}
+ const c=$("scena");c.innerHTML="";const x=cubo(m.squadre[m.turno].av);c.append(x);c.hidden=false;x.offsetWidth;
  lato([el("p","msg",m.squadre[m.turno].nome+" tira il dado!")]);
- await tiro(x,m.tiro.i,m.tiro.da,m.tiro.a,m.tiro.v,audio?{dado,salto,sorpresa}:{dado(){},salto(){},sorpresa(){}},m.tiro.stile,m.tiro.effetto);
+ await tiro(x,m.tiro.i,m.tiro.da,m.tiro.a,m.tiro.v,audio?{dado,salto,sorpresa}:muti,m.tiro.stile,m.tiro.effetto);
  c.hidden=true;anima=false;firma="";if(d.fase!=="tiro")ricevi(d)}
 function suoni(){if(!audio)return;if(scade&&["draw","tplay","play"].includes(d.fase))metro(scade);else stopMetro()}
 const lato=nodi=>{const x=$("lato");x.innerHTML="";nodi.forEach(n=>{if(n)x.append(n)})};
@@ -47,25 +51,18 @@ function carta(c){const k=el("div","tcard");k.append(el("h2","",c[0]));const u=e
 const invito=()=>{const x=el("div","invito");x.append(qr(pagina("gioca.html",d.stanza)),el("p","",d.persone?"Inquadra per giocare":"Inquadra per entrare in una squadra"));return x};
 function parolaFinita(){if(!d.parola)return null;const x=el("div");x.append(el("p","mut","La parola era"),el("p","word",d.parola));return x}
 function premi(){if(!d.premi)return null;const u=el("ul","premi");d.premi.forEach(p=>{const l=el("li"),t=el("div");t.append(el("b","",p.titolo),el("small","",nome(p.i)+": "+p.testo));l.innerHTML=avatar(d.squadre[p.i]?d.squadre[p.i].av:p.i);l.append(t);u.append(l)});return u}
-function disegna(prima){const tav=d.gioco==="D"||d.gioco==="M",inizio=!d.gioco||d.fase==="menu"||d.fase==="prepara",g=GAMES.find(x=>x[0]===d.gioco);
+function disegna(prima){const tav=["D","M","T"].includes(d.gioco),inizio=!d.gioco||d.fase==="menu"||d.fase==="prepara",g=GAMES.find(x=>x[0]===d.gioco);
  $("abbina").hidden=true;$("wrap").hidden=!(tav&&!inizio);$("grande").hidden=tav&&!inizio;$("lato").hidden=!(tav&&!inizio);$("titolo").textContent=g?g[1]+" "+g[2]:"Scarabocchio";
  const G=$("grande");G.innerHTML="";const metti=(...n)=>n.forEach(x=>{if(x)G.append(x)}),cambiata=!prima||prima.fase!==d.fase;
  if(!d.gioco)return metti(el("p","msg","📺 TV collegata"),el("p","mut","Scegliete un gioco dal telefono principale"));
  if(d.fase==="prepara")return metti(...(d.persone&&d.gioco!=="I"||d.persone&&d.persone.length?[invito(),persone(d.persone.map(n=>({nome:n})))]:d.squadre.length?[invito(),squadre()]:[el("p","msg","Si comincia dal telefono principale")]));
+ if(d.gioco==="T")return vietate(cambiata,prima);
  if(tav){tabellone($("board"),d.posizioni,d.turno,d.squadre.map(q=>q.av),d.sorprese);const M=d.gioco==="M",chi=d.tutti?"Tutti giocano":"Tocca a "+nome(d.turno),k=d.tutti&&CAT[d.sub]?d.sub:d.cat,tag=el("p","tag",CAT[k]);tag.style.background="var(--"+k+")";
   if(d.fase==="end"){lato([faccia(d.turno,"campione"),el("p","msg","🏆 Ha vinto "+nome(d.turno)+"!"),premi()]);if(cambiata&&audio)vittoria();return}
   const testi={word:chi,conto:"Pronti?",leggi:"Chi "+(M?"mima":"disegna")+" legge la parola…",draw:d.tutti?"Tutti giocano!":"Sta "+(M?"mimando ":"disegnando ")+nome(d.turno),
    judge:d.proposta!=null?"✋ "+nome(d.proposta)+": indovinato?":"Stop!",roll:"Bravi! "+nome(d.turno)+" tira il dado"};
   if(cambiata&&audio&&d.fase==="roll")evviva();
   return lato([el("p","msg",testi[d.fase]),tag,d.sfida?el("p","sfida","🎯 Sfida: "+d.sfida):null,orologio(),parolaFinita(),squadre(),d.fase==="word"?invito():null])}
- if(d.gioco==="T"){metti(squadre(d.punti));
-  if(prima&&prima.punti&&audio&&d.punti[d.turno]<prima.punti[d.turno]&&prima.fase==="tplay")buzz(d.buzz);
-  if(d.fase==="tready")metti(el("p","msg","Tocca a "+nome(d.turno)),el("p","mut",(d.chi?"Descrive "+d.chi+". ":"")+"Si arriva a "+d.traguardo+" punti"),invito());
-  else if(d.fase==="tplay")metti(orologio(),el("p","msg","Descrive "+(d.chi||nome(d.turno))));
-  else if(d.fase==="tstop")metti(el("p","msg","✋ Tempo fermo: mettetevi d'accordo ("+(d.ultima.d>0?"+":"−")+Math.abs(d.ultima.d)+")"),carta(d.ultima.c));
-  else if(d.fase==="tend")metti(el("p","enorme",(d.delta>0?"+":"")+d.delta),el("p","msg","Tempo scaduto per "+nome(d.turno)));
-  else{metti(faccia(d.turno,"campione"),el("p","msg","🏆 Ha vinto "+nome(d.turno)+"!"),premi());if(cambiata&&audio)vittoria()}
-  return}
  if(d.gioco==="N"){
   if(cambiata&&audio&&d.fase==="vinto")vittoria();else if(prima&&audio&&d.scossa>prima.scossa)buzz(0);
   metti(el("p","msg","Livello "+d.livello+" di "+d.livelli+"   "+cuori("❤️",d.vite)+"   "+cuori("⭐",d.aiuti)));
@@ -83,6 +80,15 @@ function disegna(prima){const tav=d.gioco==="D"||d.gioco==="M",inizio=!d.gioco||
   if(d.fase==="end")return metti(el("p","msg","L'intruso era "+d.spia),el("p","word",d.luogo));
   return metti(orologio(),el("p","msg",t[d.fase]))}
  metti(el("p","enorme",d.fase==="tick"?d.sillaba:d.fase==="boom"?"💥 BOOM!":"💣"),el("p","msg",d.fase==="tick"?"Di' una parola che contiene queste lettere e passa il telefono":d.fase==="boom"?"Perde chi ha il telefono in mano":"Tutti pronti?"))}
+// Parole vietate: tabellone a sinistra, tempo, carta contestata e punti a destra
+function vietate(cambiata,prima){tabellone($("board"),d.posizioni,d.fase==="tover"?-1:d.turno,d.squadre.map(q=>q.av),null,d.fine);
+ if(prima&&prima.punti&&audio&&d.punti[d.turno]<prima.punti[d.turno]&&prima.fase==="tplay")buzz(d.buzz);
+ const punti=squadre(d.punti);
+ if(d.fase==="tready")return lato([el("p","msg","Tocca a "+nome(d.turno)),el("p","mut",(d.chi?"Descrive "+d.chi+". ":"")+"Si arriva a "+d.traguardo+" punti"),punti,invito()]);
+ if(d.fase==="tplay")return lato([orologio(),el("p","msg","Descrive "+(d.chi||nome(d.turno))),punti]);
+ if(d.fase==="tstop")return lato([el("p","msg","✋ Tempo fermo: mettetevi d'accordo ("+(d.ultima.d>0?"+":"−")+Math.abs(d.ultima.d)+")"),carta(d.ultima.c),d.squadre.length<3?punti:null]);
+ if(d.fase==="tend")return lato([el("p","enorme",(d.delta>0?"+":"")+d.delta),el("p","msg","Tempo scaduto per "+nome(d.turno)),punti]);
+ lato([faccia(d.turno,"campione"),el("p","msg","🏆 Ha vinto "+nome(d.turno)+"!"),premi()]);if(cambiata&&audio)vittoria()}
 function tempo(){const o=document.querySelector(".tempo");if(!o)return;const ms=Math.max(0,scade-Date.now()),n=Math.ceil(ms/1000);
  o.textContent=d&&d.gioco==="I"?(n/60|0)+":"+String(n%60).padStart(2,"0"):n;o.classList.toggle("poco",n<=10);
  if(!n&&scade&&suonato!==scade&&["draw","tplay","play"].includes(d.fase)){suonato=scade;if(audio)gong()}}

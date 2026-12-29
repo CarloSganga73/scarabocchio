@@ -5,7 +5,7 @@ import {$,btn,el,stopTimer} from "./ui.js";
 import {stopMetro} from "./suoni.js";
 import {setup} from "./giochi/squadre.js";
 import {board,disegno} from "./giochi/disegno.js";
-import {taboo} from "./giochi/vietate.js";
+import {boardT,taboo} from "./giochi/vietate.js";
 import {intruder,setupIntruder} from "./giochi/intruso.js";
 import {bomb,setupBomb} from "./giochi/bomba.js";
 import {setupNumeri} from "./giochi/numeri.js";
@@ -25,7 +25,8 @@ function schermata(){stopTimer();if(!["draw","tplay","play"].includes(S?.phase))
  if(m==="N")return setupNumeri(p);
  if(m==="U")return setupUnico(p);
  if(m==="B")return S?bomb(p):setupBomb(p);
- if(S&&m==="T")return taboo(p);
+ // mentre si descrive il tabellone lascia il posto alla scheda
+ if(S&&m==="T"){if(!($("wrap").hidden=["tplay","tstop"].includes(S.phase)))boardT();return taboo(p)}
  board();S?disegno(p):setup(p)}
 // i telefoni si collegano mentre si preparano le squadre o tra un turno e l'altro
 const scatolaVisibile=()=>!S||!S.giocatori&&["word","tready","ready"].includes(S.phase);

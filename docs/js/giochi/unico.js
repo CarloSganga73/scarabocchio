@@ -1,6 +1,7 @@
 // Indizio unico: uno indovina, gli altri scrivono un indizio ciascuno; quelli uguali spariscono
 import {S,setS,save,render} from "../stato.js";
-import {W} from "../dati.js";
+import {W} from "../parole.js";
+import {pesca} from "../mazzo.js";
 import {back,confetti,el,lock,title} from "../ui.js";
 import {buzz,evviva,swoosh,vittoria} from "../suoni.js";
 import {registra} from "../telefoni.js";
@@ -9,10 +10,11 @@ import {difetto,norma} from "../indizi.js";
 const TOTALE=13;
 export function setupUnico(p){p.append(title("U"),el(`<p class="mut">A turno uno non vede la parola misteriosa. Gli altri scrivono di nascosto un indizio: quelli uguali spariscono. Chi indovina ha un solo tentativo. Quanti punti fate in ${TOTALE} carte?</p>`));
  iscrizioni(p,{label:"Cominciamo",avvia:nuova});back(p)}
-function nuova(giocatori){setS({mode:"U",giocatori,turno:Math.random()*giocatori.length|0,carta:1,punti:0,usate:[],phase:"scrivi"});lock();carta();fatto()}
+function nuova(giocatori){setS({mode:"U",giocatori,turno:Math.random()*giocatori.length|0,carta:1,punti:0,phase:"scrivi"});lock();carta();fatto()}
 const fatto=()=>{save();render()};
-function carta(){const tutte=[...W.P,...W.O,...W.A,...W.D],libere=tutte.filter(w=>!S.usate.includes(w));S.parola=(libere.length?libere:tutte)[Math.random()*(libere.length||tutte.length)|0];
- S.usate.push(S.parola);S.indizi={};S.lista=[];S.phase="scrivi"}
+// solo parole singole: per «tagliare la torta» un indizio di una parola non basta
+const SOLE=[...W.P,...W.O,...W.A,...W.D].filter(w=>!/[ ']/.test(w));
+function carta(){S.parola=pesca("parole",SOLE);S.indizi={};S.lista=[];S.phase="scrivi"}
 const indovino=()=>S.giocatori[S.turno%S.giocatori.length];
 const scrittori=()=>S.giocatori.filter(g=>g.id!==indovino().id);
 const quanti=()=>S.giocatori.length<=3?2:1;

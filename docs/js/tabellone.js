@@ -5,12 +5,14 @@ import {avatar} from "./avatar.js";
 export const PATH="TPOADPTOAPODTAPOADTPOADOPTADOT".split("");
 const ICON={P:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-9 15-9 16 0"/>',O:'<path d="M5 8h11v6a5.5 5.5 0 0 1-11 0zM16 9h2a2.5 2.5 0 0 1 0 5h-2M8 4v1M13 3v2"/>',A:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',D:'<path d="m12 3 2.8 5.8 6.2.8-4.6 4.3 1.2 6.1-5.6-3.1-5.6 3.1 1.2-6.1L3 9.6 9.2 8.8z"/>',T:'<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-8 12-8 12 0M15 14c4-1 7 1 7 5"/>'};
 let cells=[],pawns=[],dove=[];
+// fine: in Parole vietate, la casella del traguardo; le caselle contano i punti e non hanno categoria
 // pos: casella di ogni squadra; turno: chi gioca (-1 nessuno); av: personaggio di ogni squadra; sorprese: caselle con il "?"
-export function tabellone(b,pos,turno,av,sorprese){dove=pos.slice();
+export function tabellone(b,pos,turno,av,sorprese,fine){dove=pos.slice();b.classList.toggle("punti",!!fine);
  if(!cells.length)PATH.forEach((c,i)=>{const d=document.createElement("div");d.className="sq";d.style.backgroundColor=`var(--${c})`;
   d.style.gridRow=(i/6|0)+1;d.style.gridColumn=(i/6|0)%2?6-i%6:i%6+1;
-  d.innerHTML=`<svg viewBox="0 0 24 24">${ICON[c]}</svg><em>?</em><span>${i===29?"FINE":i+1}</span>`;b.append(d);cells.push(d)});
- cells.forEach((d,i)=>{const s=!!sorprese&&sorprese.includes(i);d.classList.toggle("now",pos[turno]===i);d.classList.toggle("sorp",s);d.title=CAT[PATH[i]]+(s?", casella a sorpresa":"")});
+  d.innerHTML=`<svg viewBox="0 0 24 24">${ICON[c]}</svg><em>?</em><span></span>`;b.append(d);cells.push(d)});
+ cells.forEach((d,i)=>{const s=!!sorprese&&sorprese.includes(i);d.classList.toggle("now",pos[turno]===i);d.classList.toggle("sorp",s);d.hidden=!!fine&&i>fine;d.classList.toggle("capo",i===0||i===(fine||29));
+  d.lastChild.textContent=i===(fine||29)?"FINE":fine?i||"VIA":i+1;d.title=fine?"":CAT[PATH[i]]+(s?", casella a sorpresa":"")});
  while(pawns.length>pos.length)pawns.pop().remove();
  for(let i=0;i<pos.length;i++){if(!pawns[i]){const p=document.createElement("span");p.className="pawn";p.style.background=COL[i];b.append(p);pawns[i]=p}
   const n=av&&av[i]!=null?av[i]:i;if(pawns[i].dataset.av!==String(n)){pawns[i].dataset.av=n;pawns[i].innerHTML=avatar(n)}posa(i,pos[i])}}
@@ -32,14 +34,16 @@ export function andatura(prima){let a;do a=ANDATURE[Math.random()*ANDATURE.lengt
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 // e: sorpresa trovata sulla casella d'arrivo, se c'è
 export async function tiro(scena,i,da,a,v,suoni,stile,e){if(scena){scena.classList.add("lancia");await wait(250);gira(scena,v)}suoni.dado();await wait(1500);
- const p=pawns[i],passo=ANDATURE.includes(stile)?stile:"salta";p.classList.add("mossa",passo);if(scena)scena.classList.add("parte");
+ await avanza(scena,i,da,a,v,suoni,stile);if(e)await effetto(i,a,e,suoni)}
+// senza dado: in Parole vietate la pedina fa tanti passi quanti sono i punti del turno, anche indietro
+export async function avanza(scena,i,da,a,v,suoni,stile){const p=pawns[i],passo=ANDATURE.includes(stile)?stile:"salta";p.classList.add("mossa",passo);if(scena)scena.classList.add("parte");
+ if(a<da){p.classList.remove(passo);p.classList.add("scivola");for(let k=da-1;k>=a;k--){posa(i,k);suoni.salto(k-da);await wait(280)}p.classList.remove("scivola","mossa");return}
  if(passo==="razzo"){suoni.salto(0);p.offsetWidth;posa(i,a);await wait(900);suoni.salto(a-da)}
  else for(let k=da+1;k<=a;k++){posa(i,k);suoni.salto(k-da-1);await wait(280)}
  p.classList.remove(passo);
  // arrivo: chi c'era già si spaventa
  const altri=pawns.filter((x,j)=>j!==i&&dove[j]===a),fine=v===1?"inciampa":v===6?"esulta":"";if(fine)p.classList.add(fine);altri.forEach(x=>x.classList.add("spavento"));
- await wait(fine||altri.length?720:300);p.classList.remove("mossa");if(fine)p.classList.remove(fine);altri.forEach(x=>x.classList.remove("spavento"));
- if(e)await effetto(i,a,e,suoni)}
+ await wait(fine||altri.length?720:300);p.classList.remove("mossa");if(fine)p.classList.remove(fine);altri.forEach(x=>x.classList.remove("spavento"))}
 // si scopre la sorpresa, poi le pedine vanno dove dice. L'annuncio sta nella metà del tabellone lontana dalla pedina
 async function effetto(i,arrivo,e,suoni){const p=pawns[i],n=document.createElement("div");n.className="annuncio"+(arrivo>17?" su":"");n.setAttribute("role","status");
  n.append(document.createElement("b"),document.createElement("span"));n.firstChild.textContent=e.titolo;n.lastChild.textContent=e.testo;p.parentNode.append(n);
