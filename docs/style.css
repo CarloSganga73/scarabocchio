@@ -87,6 +87,14 @@ header{position:relative}#aiuto{position:absolute;right:0;top:0;width:44px;min-h
 .mano{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.mano span{min-width:54px;padding:12px 8px;border-radius:12px;background:#fff;border:3px solid #241a52;font:400 1.6rem Lilita,system-ui}
 .pila{color:#e11d48}.evento{padding:8px 12px;border-radius:12px;background:#ece7ff}.evento.male{background:#ffe1e8;color:#a3134f}.evento.male:empty{display:none}
 button.indizio{font-size:1.3rem}button.via{text-decoration:line-through;opacity:.5}
+/* Intreccio */
+.griglia{position:relative;display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:calc(100vh - 250px);min-width:216px;aspect-ratio:1;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.griglia svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#f0327f;stroke-opacity:.5;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.lettera{display:grid;place-items:center;margin:4%;border-radius:22%;background:#ece7ff;color:#241a52;font:400 clamp(1.7rem,min(10vw,6vh),2.9rem)/1 Lilita,system-ui;box-shadow:0 4px 0 #b4a8ea}.lettera.su{background:#ffd23f;box-shadow:0 2px 0 #c2410c;transform:scale(.94)}.lettera span{transition:transform .25s}
+.intreccio{display:flex;flex-direction:column;gap:10px}.testa{align-items:center;flex-wrap:nowrap}.testa .tempo{font-size:2.3rem;line-height:1;text-align:left}.testa .conti{flex:1.6;text-align:right;font-weight:700}
+.scritta{height:42px;display:grid;place-items:center;border-radius:14px;background:#f1ecff;font:400 clamp(1.1rem,6vw,1.6rem) Lilita,system-ui;white-space:nowrap;overflow:hidden}.scritta.si{background:#17a34a;color:#fff}.scritta.gia{background:#ffe08a}.scritta.no{background:#ffd3dd;color:#a3134f}
+.gettoni{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.gettoni li{padding:3px 10px;border-radius:99px;background:#ece7ff}.gettoni .sola{background:#c9f5d9;font-weight:700}
+.classifica{padding:10px;border-radius:16px;border:2px solid #ddd5ff}.classifica.io{border-color:#f0327f}.classifica .nome{margin-bottom:6px;overflow-wrap:anywhere}.evento.bene{background:#c9f5d9;color:#0f5a2a}.verifica{flex-wrap:nowrap}.verifica button{flex:none}
 #codiceTv{text-transform:uppercase;text-align:center}
 .avviso{font-size:1.3rem;font-weight:700}.poco{color:#e11d48}
 button.tondo{align-self:center;width:min(62vw,38vh);aspect-ratio:1;border-radius:50%;border:12px solid #0002;background:radial-gradient(circle at 35% 30%,#ff7b7b,#e11d2e 55%,#8f0d18);font:400 min(12vw,3.6rem) Lilita,system-ui;box-shadow:0 14px 0 #5c0710;touch-action:manipulation;user-select:none;-webkit-user-select:none}

@@ -33,5 +33,7 @@ main{display:flex;height:84vh;align-items:center;justify-content:center;text-ali
 .persone{list-style:none;margin:2vh 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center}.persone li{background:#ffffff22;border-radius:2vh;padding:1vh 3vh;margin:1vh;font-weight:700}.persone small{display:block;font-weight:400;font-size:2.4vh}
 .indizi .word{margin:1.2vh}.poco{color:#ff6b81}
 .faccia .av{width:7vh;height:7vh;margin-right:1.6vh}.squadre li>div:nth-child(2){flex:1}.campione .av{width:26vh;height:26vh}
+.intreccio{display:flex;align-items:center;justify-content:center}.griglia{flex:none;display:grid;grid-template-columns:repeat(4,18vh);grid-auto-rows:18vh;grid-gap:1.6vh}.fianco{width:36vw;margin-left:4vw}
+.lettera{display:flex;align-items:center;justify-content:center;border-radius:3vh;background:#fffaf0;color:#241a52;font:400 11vh/1 Lilita,sans-serif;box-shadow:0 .9vh 0 #b4a8ea}
 /* quando la pedina parte il dado si sposta sotto il testo, per non coprire il tabellone */
 .scene{transition:transform .35s ease-in-out}.scene.parte{transform:translate(41vh,11vh)}

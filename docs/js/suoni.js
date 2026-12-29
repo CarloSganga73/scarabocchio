@@ -41,8 +41,9 @@ function note(hz,dur,vol,delay=0){try{apri();const t=ac.currentTime+delay,o=ac.c
 export function tock(){const f=beat++%2?820:1100;note(f,.07,.5);note(f*2.7,.025,.2)}
 export function gong(){if(muto)return;for(const [f,v] of [[392,.4],[587,.25],[988,.15]])note(f,1.8,v)}
 export function stopMetro(){clearTimeout(mt);mtEnd=0}
-export function metro(end){if(mtEnd===end)return;stopMetro();mtEnd=end;beat=0;
- (function step(){const left=mtEnd-Date.now();if(left<150)return;if(!muto)tock();
+// ultimi: tace fino agli ultimi 15 secondi
+export function metro(end,ultimi){if(mtEnd===end)return;stopMetro();mtEnd=end;beat=0;
+ (function step(){const left=mtEnd-Date.now();if(left<150)return;if(!muto&&(!ultimi||left<=15500))tock();
   mt=setTimeout(step,left>15500?((left-1)%1000)+1:180+820*Math.min(1,left/15000))})()}
 // effetti: dado che rotola, saltelli, fanfare
 function glide(a,b,dur,vol,delay=0,type="sine"){try{apri();const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur)}catch(e){}}
@@ -50,6 +51,8 @@ function glide(a,b,dur,vol,delay=0,type="sine"){try{apri();const t=ac.currentTim
 export function dado(){if(muto)return;let t=0;for(let k=0;k<11;k++){const f=300+Math.random()*700;glide(f,f*.6,.05,.4,t,"triangle");t+=.05+k*.012}glide(660,660,.1,.3,1.38,"triangle");glide(990,990,.25,.3,1.48,"triangle")}
 // "boing" che sale di tono a ogni casella
 export function salto(n){if(muto)return;const f=240*2**(n*2/12);glide(f,f*2.4,.18,.35);glide(f*2.4,f*1.6,.09,.2,.17)}
+// parola trovata: sale con la lunghezza
+export function trovata(n){glide(420+n*60,640+n*90,.12,.25,0,"triangle")}
 // casella a sorpresa: rullo che sale e "?"
 export function sorpresa(){if(muto)return;for(let k=0;k<9;k++)glide(300+k*45,330+k*45,.06,.25,k*.07,"triangle");glide(740,740,.12,.3,.7,"triangle");glide(740,1250,.35,.3,.84,"triangle")}
 // un verso corto per ogni reazione, nell'ordine di reazioni.js

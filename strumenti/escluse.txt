@@ -1,0 +1,6 @@
+# Forme di Morph-it! da non accettare: sigle, versi e parole straniere poco usate. Una o più per riga.
+# Quelle senza vocali o con tre lettere uguali di fila le toglie già dizionario.mjs.
+cda pci spa ima aoh eoh ehe eih ueh ooh ohh uuh toh veh jena bob gip
+ayeh augh atout buhh buuh ebbeh embeh oohh uauuhh urrah nieh niet tieh vabboh book cert commis cow end extre femmes hit jelle
+kanak koine lob major majors mais onest out pac paces pack pages pcus peones polis rating ratios 
+sfi sin souk suk ubych ultim volees vox west won yeah yuppi yoghe

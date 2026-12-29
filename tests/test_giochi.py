@@ -426,7 +426,7 @@ async def tv_persone(t,v,z,y,x):
 
 async def guida(t,z):
     """Istruzioni per ogni gioco, dal menu e a partita in corso, senza interromperla."""
-    await t.apri();await t.p.locator("#aiuto").click();f=t.p.locator("#foglio");nomi=await t.p.evaluate("async()=>(await import('/js/dati.js')).GAMES.map(g=>g[2])");assert len(nomi)==7
+    await t.apri();await t.p.locator("#aiuto").click();f=t.p.locator("#foglio");nomi=await t.p.evaluate("async()=>(await import('/js/dati.js')).GAMES.map(g=>g[2])");assert len(nomi)==8
     for n in nomi:
         await f.get_by_role("button",name=n).click();await f.locator("h2",has_text=n).wait_for();testo=await f.inner_text()
         assert "Cosa serve" in testo and "Scopo" in testo and await f.locator("li").count()>=3 and "undefined" not in testo;await f.get_by_role("button",name="Tutte le istruzioni").click()
@@ -646,6 +646,136 @@ async def pulsanti_in_vista(t,z):
     await t.tocca("Avanti");await t.p.locator("#reset:enabled").wait_for();await t.p.evaluate("scrollTo(0,9999)");assert await t.p.evaluate("scrollY")>50
     await t.tocca("Via!");await t.p.locator(".tcard").wait_for();assert await t.p.evaluate("scrollY")==0
 
+async def dizionario(t):
+    """L'elenco di Intreccio è ben fatto e le soluzioni sono quelle che si trovano provando le parole una a una."""
+    testo=(docs/"dizionario.txt").read_text(encoding="ascii");parole=[];w=""
+    for n,resto in re.findall(r"([0-<])([a-z]*)",testo):w=w[:ord(n)-48]+resto;parole.append(w)
+    assert len(testo)==len(parole)+sum(len(x) for _,x in re.findall(r"([0-<])([a-z]*)",testo)) and parole==sorted(set(parole)) and len(parole)>280000
+    assert all(3<=len(w)<=12 for w in parole);tutte=set(parole)
+    assert not {"zebra","capra","capre","giraffa","mangiarlo","citta","perche","gatti","quadro"}-tutte and not {"roma","btp","aahhh","ahhh"}&tutte
+    aggiunte={w for r in (root/"strumenti/aggiunte.txt").read_text(encoding="utf-8").splitlines() if not r.startswith("#") for w in r.split()};assert aggiunte<=tutte,aggiunte-tutte
+    assert "Zanchetta" in (docs/"dizionario-licenza.txt").read_text(encoding="utf-8")
+    await t.apri()
+    r=await t.p.evaluate("""async()=>{const D=await import('/js/dizionario.js'),G=await import('/js/griglia.js');await D.carica();const fissa='qu a d r o i e o s t n a l p m e'.split(' ');
+      const n=D.nuovaGriglia(),[a,b]=D.risolvi([fissa,n.g]);return{fissa,a,g:n.g,sol:n.sol,b,facili:n.sol.filter(w=>D.comuni().has(w)).length,strada:G.percorso(fissa,'quadro'),
+       punti:['abc','abcd','abcde','abcdef','abcdefg','abcdefgh','abcdefghi'].map(G.punti),codici:n.sol.every(G.decifra(n.g,G.cifraTutte(n.g,n.sol))),falsi:n.sol.filter(w=>G.decifra(n.g,G.cifraTutte(n.g,n.sol))(w+'x')).length}}""")
+    assert r["strada"]==[0,1,2,3,7] and r["punti"]==[1,2,4,6,9,12,12] and r["codici"] and r["falsi"]==0
+    def trova(g):
+        def v(w,i,k,c):
+            if not w.startswith(g[i],k):return False
+            k+=len(g[i]);return k==len(w) or any(j not in c and abs(j//4-i//4)<2 and abs(j%4-i%4)<2 and v(w,j,k,c|{j}) for j in range(16))
+        lettere=set("".join(g));return [w for w in parole if set(w)<=lettere and any(v(w,i,0,{i}) for i in range(16))]
+    assert r["a"]==trova(r["fissa"]) and "quadro" in r["a"] and r["sol"]==r["b"]==trova(r["g"]) and 90<=len(r["sol"])<=250 and r["facili"]>=8
+
+GRIGLIA="s t r a e a c n l i o d p m e qu".split()
+async def fissa(t,sol="strada acni sete tacere cari cario strane casa reti lite mite sei tali trio"):
+    """Mette nella manche appena cominciata una griglia nota."""
+    await t.js(f"(Object.assign(S,{{g:{GRIGLIA},sol:{sol.split()}}}),save(),render())")
+async def striscia(k,caselle,passi=5,errore=0):
+    """Trascina il dito sulle caselle, con tocchi veri."""
+    r=await k.p.locator(".griglia").bounding_box();q=r["width"]/4;c=await k.p.context.new_cdp_session(k.p)
+    xy=[(r["x"]+(i%4+.5+errore*(1 if n%2 else -1))*q,r["y"]+(i//4+.5+errore*(1 if n%3 else -1))*q) for n,i in enumerate(caselle)]
+    async def tocco(tipo,*p):await c.send("Input.dispatchTouchEvent",{"type":tipo,"touchPoints":[{"x":x,"y":y} for x,y in p]})
+    await tocco("touchStart",xy[0])
+    for a,b in zip(xy,xy[1:]):
+        for n in range(1,passi+1):await tocco("touchMove",(a[0]+(b[0]-a[0])*n/passi,a[1]+(b[1]-a[1])*n/passi))
+    await tocco("touchEnd");await c.detach()
+
+async def swipe(t):
+    """Sulla griglia: diagonali, dito veloce, ritorno, tocchi singoli, uscita dai bordi, due dita; lo schermo resta fermo."""
+    await t.apri();r=await t.p.evaluate("""async g=>{const {giocaGriglia}=await import('/js/griglia.js');window.fatte=[];const v=giocaGriglia(g,{cambia(){},fatta:w=>fatte.push(w)});document.getElementById('panel').replaceChildren(v.nodo);window.ferma=v.ferma}""",GRIGLIA)
+    async def fatta(caselle,parola,**x):
+        await striscia(t,caselle,**x);f=await t.p.evaluate("fatte.splice(0)");assert f==[parola],(f,parola,x)
+    await fatta([0,1,2,3],"stra");await fatta([0,5,10,15],"saoqu");await fatta([3,6,9,12],"acip",passi=2)
+    for e in (.12,.2):await fatta([0,5,2,7,10,13,8],"sarnoml",errore=e)
+    await fatta([0,5,10,15],"saoqu",passi=1) # un punto solo per lettera
+    await fatta([0,1,2,1,5],"sta") # si torna sulla penultima: l'ultima si toglie
+    await fatta([0,1,0],"s");await fatta([0,1,5,4,0,1],"stae") # una casella già usata non si ripete
+    b=await t.p.locator(".griglia").bounding_box();q=b["width"]/4
+    # esce dalla griglia e rientra
+    m=t.p.mouse;await m.move(b["x"]+q/2,b["y"]+q/2);await m.down();await m.move(b["x"]+q*1.5,b["y"]+q/2);await m.move(b["x"]+q*1.5,b["y"]-40);await m.move(b["x"]+q*2.5,b["y"]-40);await m.move(b["x"]+q*2.5,b["y"]+q/2);await m.up()
+    assert await t.p.evaluate("fatte.splice(0)")==["str"]
+    async def tocca(*c):
+        for i in c:await m.click(b["x"]+(i%4+.5)*q,b["y"]+(i//4+.5)*q)
+    await tocca(0,1,5,5);assert await t.p.evaluate("fatte.splice(0)")==["sta"]
+    await tocca(0,1,15);assert await t.p.locator(".lettera.su").all_inner_texts()==["Qu"];await tocca(15);assert await t.p.evaluate("fatte.splice(0)")==["qu"]
+    # un secondo dito non disturba il primo
+    c=await t.p.context.new_cdp_session(t.p);p=lambda i,n:{"x":b["x"]+(i%4+.5)*q,"y":b["y"]+(i//4+.5)*q,"id":n}
+    for tipo,dita in (("touchStart",[p(0,1)]),("touchMove",[p(1,1)]),("touchStart",[p(1,1),p(12,2)]),("touchMove",[p(1,1),p(13,2)]),("touchMove",[p(2,1),p(13,2)]),("touchEnd",[p(13,2)]),("touchEnd",[])):await c.send("Input.dispatchTouchEvent",{"type":tipo,"touchPoints":dita})
+    assert await t.p.evaluate("fatte.splice(0)")==["str"];assert await t.p.evaluate("scrollY")==0
+    await t.p.evaluate("ferma()");await striscia(t,[0,1,2]);assert await t.p.evaluate("fatte.length")==0
+
+async def intreccio(t,z,y,v):
+    """Partita con il principale, due telefoni e la TV: raddoppi, ricarica a metà, parole rifiutate, tre manche."""
+    visti=[];await v.apri(URL+"tv.html",schermo=(1280,720),ascolta=visti)
+    stanza=await apri_stanza(t,"Intreccio");await t.p.locator("#mioNome").fill("Ida");await t.p.locator("#codiceTv").fill(await v.testo("#codice"));await t.tocca("📺 Collega");await t.p.get_by_text("TV collegata").wait_for()
+    await partecipa(z,stanza,"<b>Zoe");await partecipa(y,stanza,"Yuri");await t.p.locator("#giocatori li",has_text="Yuri").wait_for();await t.tocca("Cominciamo (3 giocatori)")
+    await t.fase("conto");assert await t.js("[S.g.length,S.sol.length>=90,S.manche,S.mins]")==[16,True,1,2]
+    for k in (z,v):await k.p.get_by_text("Pronti?").wait_for()
+    sol="strada stra tra cadi";await fissa(t,sol);await t.fase("play");assert await t.js("S.end-Date.now()>118000")
+    for k in (t,z,y,v):await k.p.locator(".griglia").wait_for();assert [x.lower() for x in await k.p.locator(".lettera").all_inner_texts()]==GRIGLIA
+    # sta tutta nello schermo, anche piccolo, e non troppo vicina ai bordi
+    for larga,alta in ((360,640),(360,560),(320,520),(390,844)):
+        for k in (t,z):
+            await k.p.set_viewport_size({"width":larga,"height":alta});g=await k.p.locator(".griglia").bounding_box()
+            assert g["x"]>=24 and g["x"]+g["width"]<=larga-24 and g["y"]>=0 and g["y"]+g["height"]<=alta and g["width"]>=200 and abs(g["width"]-g["height"])<2,(larga,alta,g)
+            assert await k.p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    await striscia(z,[0,1,2,3]);await z.p.get_by_text("STRA +2").wait_for();await striscia(z,[1,2,3]);await z.p.get_by_text("TRA +1").wait_for()
+    await striscia(z,[1,2,3]);await z.p.get_by_text("TRA già trovata").wait_for();await striscia(z,[3,2,1]);await z.p.get_by_text("ART non c'è").wait_for()
+    assert await z.testo(".conti")=="2 parole · 3 punti"
+    await v.p.locator(".persone li",has_text="<b>Zoe2 parole").wait_for()
+    # chi arriva a metà e chi ricarica non fanno perdere niente, e la griglia sotto il dito non si ridisegna
+    await t.p.evaluate("window.nodo=document.querySelector('.griglia')");await z.p.reload();await z.p.locator(".gettoni li").nth(1).wait_for();assert await z.p.locator(".gettoni li").all_inner_texts()==["tra","stra"]
+    await striscia(t,[1,2,3]);await t.p.get_by_text("TRA +1").wait_for();await t.p.wait_for_timeout(300);assert await t.p.evaluate("nodo.isConnected")
+    # parole inventate o di un'altra manche non contano
+    await y.p.evaluate("async x=>{const {collega}=await import('/js/rete.js');const id=JSON.parse(localStorage.scarGiocatore).id;const r=collega(x,['chi'],{messaggio(){},connesso(){r.invia('azione',{id,tipo:'parole',manche:1,parole:['tra','xyz',3,'tra']});r.invia('azione',{id,tipo:'parole',manche:7,parole:['cadi']});r.invia('azione',{id,tipo:'avanti'})}})}",stanza)
+    for _ in range(50):
+        if await t.js("Object.values(S.trovate).some(x=>x.length===1&&x[0]==='tra')&&Object.keys(S.trovate).length===3"):break
+        await t.p.wait_for_timeout(100)
+    assert sorted(map(len,(await t.js("Object.values(S.trovate)"))))==[1,1,2]
+    assert not any(w in "".join(visti) for w in ("strada","cadi","\"tra\"","stra\"")),"parole mandate alla TV prima della fine"
+    await t.js("(S.end=Date.now()+300,render())");await t.fase("esito")
+    # il telefono di Yuri non ha trovato niente, e a fine manche vale il suo elenco. STRA l'ha trovata solo Zoe: vale doppio
+    assert await t.js("S.righe.map(r=>[r.nome,r.punti,r.totale])")==[["<b>Zoe",5,5],["Ida",1,1],["Yuri",0,0]],await t.js("JSON.stringify(S.righe)")
+    await vede(z,"stra 4");assert await z.p.locator(".sola").all_inner_texts()==["stra 4"];await v.p.locator(".persone li",has_text="STRA").wait_for()
+    # seconda manche, poi la terza finisce pari: si vince insieme
+    await z.tocca("Prossima manche");await t.fase("conto");assert await t.js("[S.manche,S.trovate,S.righe]")==[2,{},None];await t.fase("play")
+    await y.p.locator(".griglia").wait_for();assert await y.p.locator(".gettoni li").count()==0
+    await y.c.close();await t.p.wait_for_timeout(400);assert await t.p.get_by_text("telefono scollegato").count()==0
+    await t.js("(S.end=Date.now()+200,render())");await t.fase("esito",12000);await t.p.get_by_text("telefono scollegato").wait_for();await t.tocca("Continua senza Yuri")
+    await t.js("(Object.assign(S.totali,Object.fromEntries(S.giocatori.map(g=>[g.id,10]))),save())");await t.tocca("Prossima manche");await fissa(t,"tra");await t.fase("play");await t.js("(S.end=Date.now()+200,render())");await t.fase("fine")
+    await vede(z,"Vincono insieme");await v.p.get_by_text("Vincono insieme").wait_for();await z.tocca("Un'altra partita");await t.fase("conto");assert await t.js("[S.manche,S.giocatori.length]")==[1,2]
+
+async def intreccio_carta(t,v):
+    """Un telefono solo: griglia e tempo, poi verifica delle parole contestate. Anche alla TV arriva solo la griglia."""
+    visti=[];await v.apri(URL+"tv.html",schermo=(1280,720),ascolta=visti);await apri_stanza(t,"Intreccio");await t.p.locator("#codiceTv").fill(await v.testo("#codice"));await t.tocca("📺 Collega");await t.p.get_by_text("TV collegata").wait_for()
+    await t.tocca("Tempo: 2 minuti");await t.tocca("Un telefono solo");await t.fase("play");assert await t.js("[S.mins,S.carta,S.sol.length>=90]")==[3,True,True]
+    await fissa(t,"strada tra stra");await v.p.get_by_text("Scrivete le parole su carta").wait_for();assert [x.lower() for x in await v.p.locator(".lettera").all_inner_texts()]==GRIGLIA
+    for larga,alta in ((360,560),(320,520),(390,844)):
+        await t.p.set_viewport_size({"width":larga,"height":alta});b=await t.p.get_by_role("button",name="Gira le lettere").bounding_box();assert b["y"]+b["height"]<=alta,(larga,alta,b)
+    await t.tocca("Gira le lettere");assert await t.js("S.giro")==90;await t.p.reload();await t.p.locator(".griglia").wait_for();assert "90deg" in await t.p.locator(".lettera span").first.get_attribute("style")
+    await t.tocca("Fine del tempo");assert await t.js("S.phase")=="play";await t.tocca("Tocca ancora");await t.fase("verifica");await v.p.get_by_text("Leggete le parole").wait_for()
+    for scritta,atteso,segnate in (("Stra","✅ STRA vale 2 punti",4),("trà ","✅ TRA vale 1 punto",3),("tarma","❌ TARMA non è sulla griglia",0),("art","❌ ART non è nel dizionario",3),("st","❌ Servono almeno 3 lettere",0),("<i>tra","❌ ITRA non è sulla griglia",0)):
+        await t.p.locator("#contestata").fill(scritta);await t.tocca("Verifica");assert await t.testo("#verdetto")==atteso,(scritta,await t.testo("#verdetto"));assert await t.p.locator(".lettera.su").count()==segnate
+    assert "strada" not in "".join(visti)
+    await t.tocca("Nuova griglia");await t.fase("play");assert await t.js("S.g.join()")!=",".join(GRIGLIA);await t.js("(S.end=Date.now()+300,render())");await t.fase("verifica")
+    # senza dizionario si resta nella preparazione e si può riprovare; gli altri giochi non ne risentono
+    await t.menu();await t.p.route("**/dizionario.txt",lambda r:r.fulfill(status=503));await t.p.reload();await t.tocca("Intreccio");await t.tocca("Un telefono solo");await t.p.get_by_text("Il dizionario non si è caricato").wait_for()
+    await t.p.unroute("**/dizionario.txt")
+    # dizionario lento: se intanto si torna al menu la partita non parte da sola
+    async def lento(r):await asyncio.sleep(.8);await r.continue_()
+    await t.p.route("**/dizionario.txt",lento);await t.tocca("Un telefono solo");await t.p.get_by_text("Preparo la griglia").wait_for();await t.tocca("Tutti i giochi");await t.p.wait_for_timeout(1500);assert await t.js("S")==None
+    await t.tocca("Intreccio");await t.tocca("Un telefono solo");await t.fase("play");await t.menu()
+
+async def intreccio_in_otto(t,a,b,c,d,e,f,g,h):
+    """Otto telefoni che trovano parole di continuo restano nel limite del broker, e i conti tornano."""
+    z=(a,b,c,d,e,f,g,h);stanza=await apri_stanza(t,"Intreccio");await asyncio.gather(*(partecipa(k,stanza,"G"+str(i)) for i,k in enumerate(z)))
+    await t.tocca("Cominciamo (8 giocatori)");await t.fase("conto");await fissa(t,"stra tra str rac car aci");await t.fase("play");await asyncio.gather(*(k.p.locator(".griglia").wait_for() for k in z))
+    async def gioca(k,i):
+        for c in ([0,1,2,3],[1,2,3],[0,1,2],[2,3,6],[6,3,2]):await striscia(k,c,passi=2);await k.p.wait_for_timeout(700+i*30)
+    await asyncio.gather(*(gioca(k,i) for i,k in enumerate(z)));n=[await k.p.locator(".gettoni li").count() for k in z];assert n[0]>=3 and len(set(n))==1,n
+    await t.js("(S.end=Date.now()+300,render())");await t.fase("esito",6000);assert await t.js("S.righe.map(r=>r.parole.length)")==n
+
 async def tabellone_vietate(t,v):
     """In Parole vietate la pedina fa una casella per punto, anche indietro, uguale su principale e TV."""
     await v.apri(URL+"tv.html",schermo=(1280,720));await apri_stanza(t);await t.p.locator("#codiceTv").fill(await v.testo("#codice"));await t.tocca("📺 Collega");await t.p.get_by_text("TV collegata").wait_for()
@@ -712,7 +842,8 @@ async def senza_rete(t):
         await t.apri("http://127.0.0.1:8898/",sw="allow")
         await t.p.evaluate("navigator.serviceWorker.ready.then(r=>new Promise(k=>{const f=()=>r.active?.state==='activated'?k():setTimeout(f,50);f()}))")
     finally:s.terminate();s.wait()
-    await t.p.reload();await t.tocca("Disegno");await t.tocca("Inizia");await t.p.get_by_text("Turno di").wait_for()
+    await t.p.reload();await t.tocca("Disegno");await t.tocca("Inizia");await t.p.get_by_text("Turno di").wait_for();await t.menu()
+    await t.tocca("Intreccio");await t.tocca("Un telefono solo");await t.p.locator(".griglia").wait_for() # con il dizionario salvato
 
 async def sito_fermo(t,z):
     """Chi è entrato solo dal QR ricarica la pagina con il sito spento e ritrova la partita."""
@@ -735,7 +866,7 @@ async def modulo_perso(t):
     t.errori.clear()
 
 PROVE={f.__name__:f for f in (disegno,mimo,intruso,bomba,vietate,squadre,buzzer,pausa_buzz,contesta,disegnatori,un_telefono_per_squadra,senza_telefoni,tv,tv_qr,sintassi_tv,buzzer_da_solo,senza_rete,modulo_perso,
- numeri,numeri_principale,unico,unico_in_tre,intruso_telefoni,tv_persone,guida,versione,risposta_persa,sito_fermo,principale_in_squadra,personaggi,andature,suoni_buzz,sorprese,sfida,reazioni,premi,elenchi,mazzo,ingrandisci,pulsanti_in_vista,tabellone_vietate)}
+ numeri,numeri_principale,unico,unico_in_tre,intruso_telefoni,tv_persone,guida,versione,risposta_persa,sito_fermo,principale_in_squadra,personaggi,andature,suoni_buzz,sorprese,sfida,reazioni,premi,elenchi,mazzo,ingrandisci,pulsanti_in_vista,tabellone_vietate,dizionario,swipe,intreccio,intreccio_carta,intreccio_in_otto)}
 
 async def main(nomi):
     async with async_playwright() as p:

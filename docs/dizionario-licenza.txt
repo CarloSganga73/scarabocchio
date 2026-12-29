@@ -1,0 +1,12 @@
+dizionario.txt: elenco di parole italiane usato dal gioco Intreccio.
+
+Ricavato da Morph-it! versione 0.4.8, di Marco Baroni ed Eros Zanchetta
+(https://docs.sslmit.unibo.it/doku.php?id=resources:morph-it),
+distribuito con licenza Creative Commons Attribuzione - Condividi allo stesso modo 2.0
+(https://creativecommons.org/licenses/by-sa/2.0/) e GNU Lesser General Public License.
+
+Modifiche: si tengono solo le forme da 3 a 12 lettere, senza accenti, lemmi e tratti grammaticali;
+tolti nomi propri, sigle, simboli e alcune forme straniere; aggiunte parole comuni che mancavano.
+
+Anche questo elenco è distribuito con licenza Creative Commons Attribuzione - Condividi allo stesso modo 2.0.
+La licenza riguarda solo l'elenco, non il codice del gioco.

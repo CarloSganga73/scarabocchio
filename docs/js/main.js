@@ -10,15 +10,16 @@ import {intruder,setupIntruder} from "./giochi/intruso.js";
 import {bomb,setupBomb} from "./giochi/bomba.js";
 import {setupNumeri} from "./giochi/numeri.js";
 import {setupUnico} from "./giochi/unico.js";
+import {intreccioCarta,setupIntreccio} from "./giochi/intreccio.js";
 import {dimentica,schermataPersone} from "./persone.js";
 import {istruzioni} from "./istruzioni.js";
 import {VERSIONE} from "./versione.js";
 import {collegaTv,invia,prepara,riconnetti,scatola,scollega} from "./telefoni.js";
 function menu(p){$("wrap").hidden=true;p.append(el("<p>A cosa giochiamo?</p>"));
  for(const [k,i,t,d,c] of GAMES){const b=btn("",()=>{setG(k);render()},"game");b.style.background=c;b.innerHTML=`<i aria-hidden="true">${i}</i><span><b>${t}</b><small>${d}</small></span>`;p.append(b)}}
-// il turno di Parole vietate comincia dall'alto della pagina, anche se per toccare «Via!» si era scesi
+// il turno di Parole vietate o di Intreccio comincia dall'alto della pagina, anche se per toccare «Via!» si era scesi
 function inTurno(si){const c=document.documentElement.classList;if(si&&!c.contains("turno"))scrollTo(0,0);c.toggle("turno",si)}
-function schermata(){stopTimer();inTurno(S?.mode==="T"&&["tplay","tstop"].includes(S.phase));if(!["draw","tplay","play"].includes(S?.phase))stopMetro();const p=$("panel");$("reset").hidden=!S;if(!G)prepara(null);
+function schermata(){stopTimer();inTurno(S?.mode==="T"&&["tplay","tstop"].includes(S.phase)||S?.mode==="L"&&S.phase==="play");if(!["draw","tplay","play"].includes(S?.phase))stopMetro();const p=$("panel");$("reset").hidden=!S;if(!G)prepara(null);
  if(S?.giocatori){$("wrap").hidden=true;return schermataPersone(p)}
  dimentica();p.innerHTML="";
  if(!S&&!G){board();return menu(p)}
@@ -26,6 +27,7 @@ function schermata(){stopTimer();inTurno(S?.mode==="T"&&["tplay","tstop"].includ
  if(m==="I")return S?intruder(p):setupIntruder(p);
  if(m==="N")return setupNumeri(p);
  if(m==="U")return setupUnico(p);
+ if(m==="L")return S?intreccioCarta(p):setupIntreccio(p);
  if(m==="B")return S?bomb(p):setupBomb(p);
  // mentre si descrive il tabellone lascia il posto alla scheda
  if(S&&m==="T"){if(!($("wrap").hidden=["tplay","tstop"].includes(S.phase)))boardT();return taboo(p)}

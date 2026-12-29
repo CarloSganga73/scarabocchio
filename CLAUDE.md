@@ -23,7 +23,9 @@ Sito statico (HTML, CSS, JS senza build), pubblicato con GitHub Pages dalla cart
   - `telefoni.js` telefoni e TV collegati, QR, invio delle viste; ogni gioco si registra con `registra`
   - `ui.js` pulsanti, timer, coriandoli; `suoni.js`; `rete.js` collegamento MQTT; `dati.js` categorie, colori e giochi (lo carica anche la TV); `parole.js` parole, carte, luoghi, sillabe (solo il principale: per aggiungerne basta scriverle in fondo a un elenco, la prova `elenchi` trova errori e doppioni); `mazzo.js` pesca senza ripetere, anche nelle partite dopo (`scarUscite` in localStorage); `scheda.js` carta di Parole vietate a tutto schermo (sugli schermi bassi, durante il turno, la classe `turno` toglie il titolo e stringe la schermata); `tabellone.js` caselle, pedine, dado e andature; `avatar.js` personaggi disegnati (con `docs/avatar.css`, animazioni uguali su telefoni e TV); `reazioni.js` disegni e volo delle reazioni; `premi.js` conteggi della partita (`S.teams[i].c`, `S.dita`) e premi finali, solo sul principale; `versione.js`; `istruzioni.js` foglio con le regole di ogni gioco (pulsante "?")
   - giochi a giocatori singoli: `persone.js` (chi gioca e schermata del principale), `viste.js` (schermate, le stesse sul principale e su `gioca.js`), `indizi.js` (indizi validi e uguali)
-  - `giochi/`: `squadre.js` (preparazione), `disegno.js` (anche Mimo), `vietate.js`, `intruso.js`, `bomba.js`, `numeri.js`, `unico.js`
+  - `giochi/`: `squadre.js` (preparazione), `disegno.js` (anche Mimo), `vietate.js`, `intruso.js`, `bomba.js`, `numeri.js`, `unico.js`, `intreccio.js`
+  - Intreccio: `griglia.js` (gesti, percorsi, punti; anche sui telefoni), `dizionario.js` (griglie nuove e soluzioni, solo il principale)
+- `docs/dizionario.txt` (CC BY-SA 2.0, da Morph-it!): non si modifica a mano. Lo scrive `strumenti/dizionario.mjs`, con `aggiunte.txt` ed `escluse.txt` accanto. Il progetto del gioco è in `progetto/2026-12-29-intreccio.md`
   - `gioca.js`, `tv.js`: le altre due pagine; `mqtt-mini.js`: client MQTT per la TV, perché `mqtt.min.js` usa sintassi recente
 - La TV ha spesso un browser vecchio: `tv.js`, `mqtt-mini.js`, `rete.js`, `suoni.js`, `tabellone.js`, `dati.js`, `versione.js`, `avatar.js`, `reazioni.js`, `tv.css` e `avatar.css` evitano la sintassi recente (lo controlla la prova `sintassi_tv`)
 - `docs/sw.js`, `manifest.json`: PWA (rete prima, cache se offline); la copia la creano la pagina principale e `gioca.html`
@@ -35,6 +37,7 @@ Sito statico (HTML, CSS, JS senza build), pubblicato con GitHub Pages dalla cart
 - **Parole vietate**: parola con 5 vietate. Indovinata +1, BUZZ -1, Passa 0. Stesso tabellone di Disegno, senza categorie né sorprese: una casella per punto, la pedina si muove a fine turno (`S.teams[i].pos`), anche indietro. Traguardo 11, 23 o 29 punti, così le righe da 6 sono sempre intere; si decide a giro completo, con un primo posto unico.
 - **Numeri in silenzio**: 2-6 giocatori, tutti insieme. Carte da 1 a 100, tante a testa quanto il livello, da calare in ordine senza parlare. Fuori ordine: una vita in meno e le carte saltate si scartano. Aiuto: se accettano tutti, ognuno scarta la più bassa. Si vince a 12, 10 o 8 livelli (2, 3, 4+ giocatori).
 - **Indizio unico**: 3-7 giocatori, 13 carte, tutti insieme. Uno indovina, gli altri scrivono un indizio (due se si è in tre); quelli uguali spariscono, quelli simili si cancellano a mano. Giusta +1, passata 0, sbagliata si perde anche la carta dopo.
+- **Intreccio**: 2-8 giocatori, 3 manche da 1, 2 o 3 minuti sulla stessa griglia 4×4. Punti per lunghezza (1, 2, 4, 6, 9, 12), doppi se la parola l'ha trovata uno solo; a pari punti si vince insieme. Con un telefono solo (`S.carta`) si scrive su carta: il telefono mostra griglia e tempo, poi verifica le parole contestate.
 - **L'intruso**: 3-12 giocatori, ruolo mostrato tenendo premuto (passandosi il telefono, o ognuno sul suo), timer di 4-10 minuti, voto e rivelazione.
 - **Premi** (Disegno, Mimo, Parole vietate): a fine partita almeno uno per squadra, al massimo quattro; a pari merito il premio non si assegna.
 - **La bomba**: sillaba casuale, scoppio tra 20 e 60 s; il ritmo del ticchettio non deve far capire quanto manca.
@@ -53,7 +56,7 @@ Topic `scarabocchio-gioco/<STANZA>/`:
 - `via` (last will): `{id,s}`; `chi` (dal principale): chiede a tutti di ripetere `hello`
 - `state` (dal principale, solo se c'è una TV): versione `v`, fase, squadre o giocatori, punti, posizioni, tempi. **Mai parole, carte, indizi, ruoli o luoghi in gioco**
 - `p/<id>` (dal principale, per un telefono): la vista da mostrare, `{t:"carta"|"disegna"|"attesa"|…}`; con `persona:true` è un gioco a giocatori singoli e basta il nome per entrare
-- `azione` (dai telefoni): `{id,tipo}` con `tipo` buzz, giusta, passa, contesta, io, via, pronto, indovinato, dado; Numeri: pronto, cala `{n}`, aiuto, accetta, rifiuta; Indizio unico: indizi `{testi}`, correggi, cambia, cancella `{k}`, mostra, giusta, sbagliata, passo, avanti; L'intruso: visto, vota, rivela; nuova. Per le carte anche `carta`, ignorata se non è quella in gioco
+- `azione` (dai telefoni): `{id,tipo}` con `tipo` buzz, giusta, passa, contesta, io, via, pronto, indovinato, dado; Numeri: pronto, cala `{n}`, aiuto, accetta, rifiuta; Indizio unico: indizi `{testi}`, correggi, cambia, cancella `{k}`, mostra, giusta, sbagliata, passo, avanti; Intreccio: parole `{manche,parole,ultimo}`, avanti; L'intruso: visto, vota, rivela; nuova. Per le carte anche `carta`, ignorata se non è quella in gioco
 - `reazione` (dai telefoni): `{id,k,sq}`, `k` posizione in `REAZIONI`. La TV le riceve direttamente, senza passare dal principale, che le conta soltanto; senza TV volano sul principale. Al massimo una ogni 0,6 s per telefono. La vista ha `reazioni:true` quando si possono mandare: mai a chi ha la carta o la parola, e nei giochi a giocatori singoli solo prima e dopo la partita, perché durante sarebbero segnali
 - I tempi (`left`, `wait`) sono durate in ms, mai orari: gli orologi dei telefoni possono essere sbagliati
 
@@ -67,10 +70,11 @@ Regole di gioco legate ai telefoni:
 - Contesta: ferma il tempo, copre la carta in gioco; ogni punto si contesta una volta, decide il principale
 - Disegno e Mimo: quando ogni squadra in gara ha un "Disegno io", 3 s di conto, 5 s di parola, poi il timer. "Indovinato!" ferma il tempo e il principale conferma. Il principale fa da telefono alle squadre che non ne hanno altri; se nessuna in gara ne ha, si gioca come con un telefono solo
 
-Giochi a giocatori singoli (Numeri in silenzio, Indizio unico, L'intruso con i ruoli sui telefoni):
+Giochi a giocatori singoli (Numeri in silenzio, Indizio unico, Intreccio, L'intruso con i ruoli sui telefoni):
 - `S.giocatori` è l'elenco `{id,nome}`; chi tiene il principale gioca con id `qui`, e se non scrive il nome quel telefono fa solo da tavolo
 - Chi arriva a partita iniziata entra in quella dopo; un telefono scollegato si può togliere, se restano abbastanza giocatori
 - Numeri: due carte calate entro 300 ms si mettono in ordine, così non conta la velocità della rete
+- Intreccio: durante la manche la vista non cambia mai, altrimenti la schermata si ridisegnerebbe sotto il dito. Le parole trovate stanno sul telefono (`scarLettere` in sessionStorage) e arrivano al principale al massimo ogni 3 s; a tempo scaduto la vista `conta` chiede l'elenco finale e si aspetta fino a 3 s. Le soluzioni viaggiano come codici (`cifra`), alla TV solo griglia e conteggi
 - Indizio unico: chi indovina non riceve né la parola né gli indizi finché gli altri non li mostrano
 
 ## Limiti noti

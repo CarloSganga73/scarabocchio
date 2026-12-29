@@ -37,7 +37,7 @@ async function lancia(m){anima=true;stopMetro();const muti={dado(){},salto(){},s
  lato([el("p","msg",m.squadre[m.turno].nome+" tira il dado!")]);
  await tiro(x,m.tiro.i,m.tiro.da,m.tiro.a,m.tiro.v,audio?{dado,salto,sorpresa}:muti,m.tiro.stile,m.tiro.effetto);
  c.hidden=true;anima=false;firma="";if(d.fase!=="tiro")ricevi(d)}
-function suoni(){if(!audio)return;if(scade&&["draw","tplay","play"].includes(d.fase))metro(scade);else stopMetro()}
+function suoni(){if(!audio)return;if(scade&&["draw","tplay","play"].includes(d.fase))metro(scade,d.gioco==="L");else stopMetro()}
 const lato=nodi=>{const x=$("lato");x.innerHTML="";nodi.forEach(n=>{if(n)x.append(n)})};
 const faccia=(i,cl)=>{const e=el("div",cl);e.innerHTML=avatar(d.squadre[i]?d.squadre[i].av:i);return e};
 const nome=i=>d.squadre[i]?d.squadre[i].nome:"";
@@ -76,10 +76,21 @@ function disegna(prima){const tav=["D","M","T"].includes(d.gioco),inizio=!d.gioc
   if(d.fase==="indovina"){const x=el("div","indizi");d.indizi.forEach(t=>x.append(el("span","word",t)));return metti(el("p","msg",d.chi+", hai un solo tentativo!"),d.indizi.length?x:el("p","msg","Nessun indizio è rimasto 😬"))}
   if(d.fase==="esito")return metti(el("p","msg",d.testo),el("p","mut","La parola era"),el("p","word",d.parola));
   return metti(el("p","enorme",d.punti),el("p","msg",(d.punti===1?"punto":"punti")+" su 13. "+d.testo))}
+if(d.gioco==="L")return intreccio(metti,cambiata);
  if(d.gioco==="I"){const t={ruoli:"Ognuno guarda il ruolo sul suo telefono",reveal:"Passatevi il telefono: ognuno guarda il suo ruolo",play:"Fatevi le domande. Chi è l'intruso?",vote:"Votate: indicate tutti insieme l'intruso!"};
   if(d.fase==="end")return metti(el("p","msg","L'intruso era "+d.spia),el("p","word",d.luogo));
   return metti(orologio(),el("p","msg",t[d.fase]))}
  metti(el("p","enorme",d.fase==="tick"?d.sillaba:d.fase==="boom"?"💥 BOOM!":"💣"),el("p","msg",d.fase==="tick"?"Di' una parola che contiene queste lettere e passa il telefono":d.fase==="boom"?"Perde chi ha il telefono in mano":"Tutti pronti?"))}
+// Intreccio: griglia a sinistra, tempo e quante parole a destra. Le parole arrivano solo alla fine
+function intreccio(metti,cambiata){
+ if(d.griglia){const x=el("div","intreccio"),g=el("div","griglia"),r=el("div","fianco");d.griglia.forEach(l=>g.append(el("div","lettera",l==="qu"?"Qu":l.toUpperCase())));
+  if(d.fase==="verifica")r.append(el("p","msg","Tempo!"),el("p","","Leggete le parole. Quelle contestate si verificano sul telefono."));
+  else{r.append(orologio());if(d.carta)r.append(el("p","msg","Scrivete le parole su carta"));else r.append(el("p","mut",d.titolo),persone(d.conti.map(c=>({nome:c.nome,nota:c.n+(c.n===1?" parola":" parole")}))))}
+  x.append(g,r);return metti(x)}
+ if(d.fase==="conto")return metti(el("p","msg",d.titolo),el("p","","Pronti? La griglia compare a tutti insieme."),orologio());
+ if(!d.righe)return metti(el("p","msg","Si contano le parole…"));
+ if(d.vincitori){if(cambiata&&audio)vittoria();metti(el("p","enorme","🏆"),el("p","msg",(d.vincitori.length>1?"Vincono insieme ":"Vince ")+d.vincitori.join(" e ")))}else metti(el("p","msg",d.titolo));
+ metti(persone(d.righe.map(r=>({nome:r.nome+": "+r.totale,nota:"+"+r.punti+(r.migliore?" · "+r.migliore.toUpperCase():"")}))))}
 // Parole vietate: tabellone a sinistra, tempo, carta contestata e punti a destra
 function vietate(cambiata,prima){tabellone($("board"),d.posizioni,d.fase==="tover"?-1:d.turno,d.squadre.map(q=>q.av),null,d.fine);
  if(prima&&prima.punti&&audio&&d.punti[d.turno]<prima.punti[d.turno]&&prima.fase==="tplay")buzz(d.buzz);
@@ -90,7 +101,7 @@ function vietate(cambiata,prima){tabellone($("board"),d.posizioni,d.fase==="tove
  if(d.fase==="tend")return lato([el("p","enorme",(d.delta>0?"+":"")+d.delta),el("p","msg","Tempo scaduto per "+nome(d.turno)),punti]);
  lato([faccia(d.turno,"campione"),el("p","msg","🏆 Ha vinto "+nome(d.turno)+"!"),premi()]);if(cambiata&&audio)vittoria()}
 function tempo(){const o=document.querySelector(".tempo");if(!o)return;const ms=Math.max(0,scade-Date.now()),n=Math.ceil(ms/1000);
- o.textContent=d&&d.gioco==="I"?(n/60|0)+":"+String(n%60).padStart(2,"0"):n;o.classList.toggle("poco",n<=10);
+ o.textContent=d&&(d.gioco==="I"||d.gioco==="L"&&d.fase==="play")?(n/60|0)+":"+String(n%60).padStart(2,"0"):n;o.classList.toggle("poco",n<=10);
  if(!n&&scade&&suonato!==scade&&["draw","tplay","play"].includes(d.fase)){suonato=scade;if(audio)gong()}}
 setInterval(tempo,100);
 // i browser fanno suonare una pagina solo dopo un tasto o un tocco

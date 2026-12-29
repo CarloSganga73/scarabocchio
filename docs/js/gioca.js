@@ -3,7 +3,7 @@ import {codice,collega} from "./rete.js";
 import {$,COL,btn,el,lock,tieni} from "./ui.js";
 import {avatar} from "./avatar.js";
 import {buzz as suona,buzzACaso,vibra} from "./suoni.js";
-import {VISTE} from "./viste.js";
+import {VISTE,fineLettere} from "./viste.js";
 import {istruzioni} from "./istruzioni.js";
 import {REAZIONI,disegno} from "./reazioni.js";
 import {lente,tavolo} from "./scheda.js";
@@ -25,7 +25,7 @@ if(stanza&&window.mqtt){stato("Collegamento…");
    if(d.scossa>(m?.scossa??d.scossa))vibra([300,100,300]); // vita persa
    // pagina rimasta aperta da prima di un aggiornamento
    stato(d.v&&d.v!==VERSIONE?`Questo telefono ha la versione ${VERSIONE}, il principale la ${d.v}: ricarica la pagina.`:"");
-   m=d;scade=Date.now()+(d.left||0);fermo=Date.now()+(d.wait||0);conta=false;
+   m=d;scade=Date.now()+(d.left||0);fineLettere(scade);fermo=Date.now()+(d.wait||0);conta=false;
    // si ridisegna solo se cambia qualcosa oltre al tempo: chi tiene premuto per leggere non viene interrotto
    const f=JSON.stringify({...d,left:0,wait:0});if(f!==firma){firma=f;disegna()}tempo()}});
  // il telefono si è riacceso: chiede com'è la partita adesso
@@ -77,11 +77,11 @@ $("squadra").onclick=()=>{cambia=!cambia;disegna()};
 function buzz(){const ora=Date.now();if(ora-ultimo<800||ora<fermo)return;ultimo=ora;const k=buzzACaso(m.suono);fai("buzz",{carta:m.id,suono:k});
  suona(k);document.body.classList.add("on");clearTimeout(flash);flash=setTimeout(()=>document.body.classList.remove("on"),700)}
 function tempo(){const ora=Date.now(),o=p.querySelector(".tempo"),b=$("b");
- if(o){const n=Math.max(0,Math.ceil((scade-ora)/1000));const x=m?.gioco==="I"?(n/60|0)+":"+String(n%60).padStart(2,"0"):String(n);if(o.textContent!==x){o.textContent=x;o.classList.toggle("poco",n<=10)}}
+ if(o){const n=Math.max(0,Math.ceil((scade-ora)/1000));const x=m?.gioco==="I"||m?.t==="lettere"?(n/60|0)+":"+String(n%60).padStart(2,"0"):String(n);if(o.textContent!==x){o.textContent=x;o.classList.toggle("poco",n<=10)}}
  // pulsante grigio finché il telefono principale non accetta altri BUZZ
  if(b){const ms=Math.max(0,fermo-ora);conta=ms>1000||conta&&ms>0;b.classList.toggle("fermo",ms>0);const t=conta?String(Math.ceil(ms/1000)):"BUZZ!";if(b.textContent!==t)b.textContent=t}
  // se il telefono principale sparisce la carta non resta in vista oltre il turno
- if(m&&["carta","parola","disegna"].includes(m.t)&&ora>scade+2000){m={...m,t:"attesa",testo:"In attesa del telefono principale…",contesta:0,reazioni:false,sfida:""};firma="";disegna()}}
+ if(m&&["carta","parola","disegna","lettere"].includes(m.t)&&ora>scade+2000){m={...m,t:"attesa",testo:"In attesa del telefono principale…",contesta:0,reazioni:false,sfida:""};firma="";disegna()}}
 setInterval(tempo,100);
 // copia salvata del sito: chi entra solo dal QR può ricaricare anche se il sito non risponde
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");

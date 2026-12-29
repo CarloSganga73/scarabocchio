@@ -1,0 +1,51 @@
+# Parole comuni che mancano a Morph-it!, una o più per riga. Senza accenti e senza nomi propri.
+aculeo aculei aglio agli agrifoglio agrifogli albatro albatri albatros alce alci aldila alpaca annaffiatoio annaffiatoi annaffiare
+anonimato antiaderente antiaderenti antilope antilopi appendiabiti apriscatole arachide arachidi arancino arancini arca arche
+armadillo armadilli attaccapanni autolavaggio autolavaggi autostop babysitter baccello baccelli baguette banjo besciamella
+bigne bisestile bisestili boccaglio boccagli bradipo bradipi broccolo broccoli brontosauro brontosauri buchetto buchetti
+cannuccia cannucce capodoglio capodogli capra capre capretta caprette capretto capretti caprone caproni caraffa caraffe carie
+cassettiera cassettiere cavatappi caverna caverne centauro centauri chiavetta chiavette ciclope ciclopi clown
+controvento cotechino cotechini criceto criceti cucitrice cucitrici cucu cuculo cuculi
+dinosauro dinosauri ditale ditali donnola donnole drone droni edera edere elio emoji eucalipto eucalipti extravergine
+falda falde falo ferramenta fibbia fibbie fienile fienili forbicina forbicine formichiere formichieri fornellino fornellini
+foulard frisbee geco gechi ghianda ghiande ghiro ghiri giraffa giraffe giullare giullari gnu gong goniometro goniometri
+grigliare griglia griglie grigliata grigliate gru guanciale guanciali guardalinee hostess iguana iguane incudine incudini
+infradito interdentale interdentali ipnosi istrice istrici joystick karateka ketchup koala lanterna lanterne lattuga lattughe
+lazo lemure lemuri lettiera lettiere libellula libellule lilla lince linci magnete magneti malto malti
+mandorla mandorle mandorlo mandorli maniscalco maniscalchi manta mante mantice mantici maracas marshmallow mascara
+mattarello mattarelli merlo merli meteo microonde millepiedi minotauro minotauri mocio moka mollica molliche monociclo monocicli
+murena murene nacchera nacchere nanna nanne narvalo narvali nascondino ninfea ninfee noce noci oblo ombretto ombretti
+orangotango orangotanghi orca orche origami ornitorinco ornitorinchi paella pagaia pagaie pagaiare paguro paguri paiolo paioli
+pancake pandoro pandori paperella paperelle papera papere pasticciera pasticciere pasticcieri pelapatate pellicano pellicani
+pentolaccia pentolacce perla perle phon picnic pigna pigne pinolo pinoli plettro plettri pong pony popcorn porcile porcili
+portagioie portamonete preside presidi proboscide proboscidi procione procioni profumarsi pterodattilo pterodattili
+puntale puntali puntatore puntatori puzzola puzzole quadrifoglio quadrifogli quadrimestre quadrimestri radersi ragu
+ravanello ravanelli riscio russamento salamandra salamandre saliera saliere sbattitore sbattitori sberla sberle schiumarola
+schiumarole scolapasta selfie setola setole sfinge sfingi skateboard smacchiatore smacchiatori snowboard sombrero sommelier
+spatola spatole specchiarsi spegnersi spiedino spiedini spinacio spinaci spremiagrumi spritz stendino stendini
+stetoscopio stetoscopi stretching stuntman sumo surfare tablet tacos tagliere taglieri tatami telepatia tiramisu
+tirannosauro tirannosauri tornado tostapane triceratopo triceratopi trolley tucano tucani tuorlo tuorli tutu ukulele
+unicorno unicorni uvetta uvette ventriloquo ventriloqui vischio xilofono xilofoni yak zafferano zebra zebre zerbino zerbini
+zodiaco zodiaci zolletta zollette zucchina zucchine zucchino zucchini
+liquirizia liquirizie judo fotocamera fotocamere bancomat
+# altre di tutti i giorni, controllate a mano
+chiocciola chiocciole coccinella coccinelle lumacone maggiolino calabrone calabroni bufalo bufali bisonte bisonti facocero
+gattino gattini cagnolino cagnolini cucciolo cuccioli pulcino pulcini paperotto agnellino maialino maialini cinghiali
+cocco cocomero cocomeri pompelmo pompelmi clementina clementine mirtillo mirtilli lampone lamponi ribes mora more fico fichi
+cachi melograno melograni datteri dattero castagna castagne nocciola nocciole pistacchio pistacchi cetriolo cetrioli
+finocchio finocchi sedano sedani porro porri rapa rape radicchio radicchi rucola basilico prezzemolo rosmarino salvia origano
+menta timo cannella vaniglia peperoncino peperoncini cappero capperi oliva olive carciofi asparago asparagi porcino porcini
+ciambella ciambelle cornetto cornetti brioche bombolone bomboloni frittella frittelle crepe wafer budino budini sorbetto
+sorbetti semifreddo panettone panettoni torrone torroni confetto confetti merendina merendine grissino grissini cracker
+panino panini toast piadina piadine tramezzino tramezzini polpetta polpette cotoletta cotolette frittata frittate
+polenta minestra minestre minestrone zuppa zuppe brodo brodi sugo sughi pesto maionese senape
+mestolo mestoli frusta fruste padella padelle pentola pentole teglia teglie tegame tegami imbuto imbuti grattugia grattugie
+tovaglia tovaglie tovagliolo tovaglioli vassoio vassoi scodella scodelle tazza tazze tazzina tazzine brocca brocche
+scopa scope paletta palette secchio secchi spugna spugne straccio stracci ferro ferri molletta mollette
+calamita calamite puntina puntine spillo spilli graffetta graffette righello righelli temperino temperini astuccio astucci
+pennarello pennarelli pastello pastelli matita matite gomma gomme quaderno quaderni diario diari cartella cartelle
+altalena altalene scivolo scivoli giostra giostre trottola trottole aquilone aquiloni bambola bambole orsacchiotto orsacchiotti
+monopattino monopattini triciclo tricicli casco caschi ginocchiera ginocchiere materassino materassini salvagente braccioli
+maschera maschere pinna pinne ombrellone ombrelloni sdraio secchiello secchielli
+accappatoio accappatoi bavaglino bavaglini pannolino pannolini biberon ciuccio ciucci passeggino passeggini
+cerotto cerotti sciroppo sciroppi termometro termometri siringa siringhe pastiglia pastiglie

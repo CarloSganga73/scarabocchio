@@ -28,7 +28,7 @@ function cambiaQui(){const q=squadraQui(),n=q===null?0:q+1,poi=n<nomi().length?n
  if(S){S.qui=poi;save();render()}else{rifai();invia()}}
 const presenti=(i,qui)=>[...telefoniDi(i).map(t=>t.nome),...(squadraQui()===i?[qui]:[])];
 // giochi in cui ognuno gioca per sé, con il suo telefono
-const persone=()=>S?!!S.giocatori:["N","U","I"].includes(G);
+const persone=()=>S?!!S.giocatori:["N","U","I","L"].includes(G);
 export const giocoDi=m=>giochi[m];
 export const nomiLiberi=()=>[...collegati.values()].filter(t=>!t.tv&&!t.anonimo).map(t=>({id:t.id,nome:t.nome}));
 export function iscrivi(nomi){iscritti=nomi}
@@ -45,7 +45,7 @@ function manda(k,d){const ora=Date.now(),testo=JSON.stringify({...d,left:0,wait:
  const uguale=(a,b)=>Math.abs((a>ora?a:0)-b)<400;
  if(p&&p.testo===testo&&uguale(p.fine,fine)&&uguale(p.attesa,attesa))return;mandate.set(k,{testo,fine,attesa});rete.aggiorna(k,d)}
 // chi non sta giocando può mandare reazioni. Nei giochi senza squadre solo prima e dopo: durante sarebbero segnali
-const conReazioni=v=>{if(persone()?!S||["esito","fine","svelato"].includes(v.t)||["vinto","perso"].includes(v.fase):["attesa","tempo","stop"].includes(v.t))v.reazioni=true;return v};
+const conReazioni=v=>{if(persone()?!S||["esito","fine","svelato","classifica"].includes(v.t)||["vinto","perso"].includes(v.fase):["attesa","tempo","stop"].includes(v.t))v.reazioni=true;return v};
 function reagisce(t,d){if(!t||t.tv||!accetta(d))return;const mia=inSquadra(t);
  if(S?.teams&&mia&&!["end","tover"].includes(S.phase))conta(t.sq,"tifo");
  // le reazioni arrivano alla TV direttamente dai telefoni; senza TV si vedono qui
